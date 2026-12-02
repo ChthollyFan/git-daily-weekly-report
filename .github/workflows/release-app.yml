@@ -1,0 +1,50 @@
+name: release-app
+
+# 应用（Wails 桌面端）单独走 app-v* tag 发版，与技能走 v* tag 发 npm 互不干扰。
+# 推 app-v0.2.0 这样的 tag 即可触发，产物是固定命名的 GitReport.exe，
+# 应用内的「检查更新」按这个文件名找资产，不要改名。
+on:
+  push:
+    tags:
+      - "app-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - name: 安装 Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: 构建
+        working-directory: app
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}" -replace '^app-v', ''
+          wails build -platform windows/amd64 -webview2 browser -ldflags "-s -w -X main.Version=$ver"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "APP_VERSION=$ver" >> $env:GITHUB_ENV
+
+      - name: 发布
+        shell: pwsh
+        run: |
+          Copy-Item app\build\bin\GitReport.exe GitReport.exe
+          Get-Item GitReport.exe | Select-Object Name, Length
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: GitReport ${{ env.APP_VERSION }}
+          files: GitReport.exe
+          body: |
+            桌面端构建，下载 GitReport.exe 直接运行即可；
+            已有旧版本的用户也可以在应用内「设置 → 检查更新」里直接升级。

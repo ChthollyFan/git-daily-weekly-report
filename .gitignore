@@ -1,2 +1,5 @@
 /docs/
-/待删除/
+.delete/
+# Wails 构建产物与本地图标备份，不进仓库
+app/build/bin/
+app/build/appicon.kdl-backup.png

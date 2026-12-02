@@ -1,14 +1,21 @@
 # git-daily-weekly-report
 
-根据指定 Git 仓库在指定日期范围内的提交记录，生成可直接使用的个人中文日报或周报。
+根据指定 Git 仓库在日期范围内的提交记录，生成可直接使用的个人中文日报或周报。
 
-这个 skill 读取提交说明与文件变更，必要时补看 `git show --stat`，把同一主题的多笔提交合并成一条，最后按个人风格输出“今日工作总结”或“本周工作总结”：每条以动词开头、使用中文序号、只陈述实际完成的工作，不写汇报人、时间、计划等字段。没有提交时回退到工作区未提交改动，再回退到项目可见信息；都不足时如实说明，不编造成果。在 dsh 端，这些风格参数与推送通道都在设置页的「报告总结」里调整（页内分「报告设置」与「自动推送」两区）：生成好的正文可以按定时任务发到企业微信群机器人、任意 webhook 或邮箱，两处设置都不必改动技能文件。
+同一套写作规则有两种用法：
 
-## 安装
+- **插件**：给 dsh（DeepSeek Harness）与 Codex 用的技能，在对话里让它生成，也能定时推送。
+- **应用**：Windows 桌面端的 GitReport，把本地仓库做成卡片，点一下就生成并存档，不必开对话。
 
-dsh（DeepSeek Harness）与 Codex 都有官方插件通道，两条通道装的是同一份 `skills/git-daily-weekly-report`，按你用的客户端选一条。
+两种用法的产出是同一体裁——「今日工作总结」或「本周工作总结」加中文序号条目，每条动词开头、只陈述实际完成的工作，不写汇报人、时间、计划等字段。没有提交时回退到工作区未提交改动，再回退到项目可见信息；都不足时如实说明，不编造成果。
 
-### 用 dsh 插件安装
+---
+
+## 插件
+
+dsh 与 Codex 都有官方插件通道，两条通道装的是同一份 `skills/git-daily-weekly-report`，按你用的客户端选一条。
+
+### 安装到 dsh
 
 包在 `package.json` 里声明了 `dsh.bundle`，可以直接走 dsh 自己的插件安装命令（包名带 `@chtholly-fan/` scope，技能名本身仍是 `git-daily-weekly-report`）：
 
@@ -22,14 +29,14 @@ dsh 会把包装进该 profile 的 `node_modules`，并登记到 `dsh.profile.bu
 - desktop profile 由桌面应用独占管理，`dsh plugin --profile desktop add ...` 只在桌面版自带的 dsh 下放行，且应用运行时会撞上 profile 的文件锁；建议先完全退出应用，或改用应用内的插件市场安装。
 - 如果 `$DSH_HOME/skills/git-daily-weekly-report` 已经存在、又不带本插件的版本戳，插件会跳过并在日志里说明，不会覆盖你现有的目录。
 
-更新与卸载；应用内插件市场的更新按钮同理，装完要重启应用让插件重新植入：
+更新与卸载（应用内插件市场的更新按钮同理，装完要重启应用让插件重新植入）：
 
 ```bash
 dsh plugin --profile web update @chtholly-fan/git-daily-weekly-report
 dsh plugin --profile web remove @chtholly-fan/git-daily-weekly-report
 ```
 
-### 用 Codex 插件安装
+### 安装到 Codex
 
 仓库自带 `.codex-plugin/plugin.json`（技能入口）与 `.agents/plugins/marketplace.json`（市场清单），注册成 Codex 市场后即可安装：
 
@@ -59,7 +66,7 @@ codex plugin remove git-daily-weekly-report@git-daily-weekly-report
 codex plugin marketplace remove git-daily-weekly-report
 ```
 
-## 使用
+### 使用
 
 技能触发后，向它提供仓库路径与日期即可，例如“用 git-daily-weekly-report 生成今天的日报”或“生成本周周报”。参数含义：
 
@@ -78,11 +85,11 @@ python skills/git-daily-weekly-report/scripts/fetch_git_commits.py --repo <repo>
 
 返回结构包含 `ok`、`repo`、`type`、`ref`、`start`、`end`、`commits`（每笔含 `hash`、`subject`、`files` 等）与 `worktree`（未提交改动）。
 
-## 设置页（仅 dsh web / desktop）
+### 设置页（仅 dsh web / desktop）
 
 dsh 端装好后，设置页会多一个「报告总结」导航项。页内用「报告设置 | 自动推送」两个分区切换，顶栏显示当前插件版本与更新入口；两个分区各存各的配置。留空的字段沿用技能里的默认规则，填了才覆盖。
 
-### 报告设置
+#### 报告设置
 
 | 分组 | 可配置项 |
 |------|----------|
@@ -97,7 +104,7 @@ dsh 端装好后，设置页会多一个「报告总结」导航项。页内用�
 
 把某一项清空并保存，等于回到技能默认；「恢复全部默认」会一次性清空所有覆盖项。
 
-### 自动推送
+#### 自动推送
 
 同一页的「自动推送」分区负责三件事：存好推送通道的凭证、逐个通道试发验证、创建与管理定时任务。发送本身仍由技能脚本完成，面板不负责生成正文。
 
@@ -120,45 +127,87 @@ python skills/git-daily-weekly-report/scripts/send_report.py --type daily --text
 
 定时任务可以直接在设置页创建：卡片上方显示承载会话（首次创建时自动新建一个落在「未分组」的会话，日报与周报共用），下面两个按钮分别创建日报、周报，任务列表里能看到已建的任务并逐条取消。到点后 dsh 把提醒投递到承载会话，agent 按技能步骤生成正文并调用 `send_report.py` 发送。创建失败或官方调度未启用时会弹出确认框，可把同一份指令复制给任意 dsh 会话，由模型代为创建。这条路依赖 dsh 的「自动化任务」能力，而它默认是关闭的，需要先在插件管理页启用带闹钟图标的「自动化任务」（或把 `@deepseek-ai/dsh-experimental-schedule-bundle` 加进 profile 的 `dsh.profile.bundles`）。任务绑定承载会话，且要求 dsh 宿主当时在运行；关机期间不会补跑。
 
-### 版本与更新
+#### 版本与更新
 
 顶栏的版本号取自本包 `package.json`。「检查更新」查 npm registry 上的最新版本，查不到只提示原因，不影响两个分区的读写。当前是实体包安装且确实有新版本时，按钮会变成「安装更新」，点了执行 `dsh plugin --profile <名字> add <包名>@<版本>`，装完要重启 dsh 才生效；安装还会把被 `dsh plugin add` 重写掉的加载列表补回去。
 
 如果 `dependencies` 里写的是 `link:...`（开发链接形态，代码直接指向工作区），面板只提示而不会安装——那时直接在工作区 `git pull` 就是更新。
 
-## 仓库内容
+---
 
-```text
-package.json                      # npm 包元数据：dsh.bundle 指向 patch，dsh.client 指向设置面板
-cordis.patch.yml                  # dsh bundle 的 patch 层，插入本包的 host 插件行
-index.js                          # 该插件：植入技能，并接管设置页的读写、版本与更新接口
-dsh/
-├── client.js                     # 设置页面板：两个分区、版本号与更新按钮
-├── push-config.js                # 自动推送配置模型、校验与定时指令生成
-├── push-send.js                  # 调用推送脚本，解析并收窄其输出
-└── report-summary.js             # 配置模型、技能默认值读取与注入渲染
-.codex-plugin/
-└── plugin.json                   # Codex 插件清单，skills 指向 ./skills/
-.agents/
-└── plugins/
-    └── marketplace.json          # Codex 市场清单，source.path 指向仓库自身
-skills/
-└── git-daily-weekly-report/
-    ├── SKILL.md                  # 技能正文：执行步骤与输出要求
-    ├── agents/
-    │   └── openai.yaml           # Codex 的界面元数据
-    ├── references/
-    │   ├── push-config.md        # 自动推送的配置字段与脚本调用契约
-    │   └── report-style.md       # 日报/周报风格规则与样例
-    └── scripts/
-        ├── fetch_git_commits.py  # 采集提交与工作区改动，输出 JSON
-        └── send_report.py        # 校验、归档并推送日报或周报
-.github/
-└── workflows/
-    └── publish.yml               # 推 v* tag 自动发布到 npm
+## 应用（GitReport）
+
+Windows 桌面端，单文件免安装，11MB 左右。把本地 Git 仓库加成一张卡片，点「总结日报」或「总结周报」直接生成，报告存在本机并能在应用里翻看，不上传任何东西。
+
+### 下载
+
+到 [Releases](https://github.com/ChthollyFan/git-daily-weekly-report/releases) 下 `GitReport.exe`，双击运行。
+
+第一次运行 Windows 会弹「Windows 已保护你的电脑」，因为 exe 没有代码签名；点「更多信息」→「仍要运行」即可。
+
+### 前提
+
+| 条件 | 说明 |
+|------|------|
+| Git for Windows | 采集靠系统 `git` 命令，必须能在 PATH 里找到 |
+| WebView2 Runtime | Win11 与 1803 之后的 Win10 随 Edge 自带，一般无需另装 |
+| 一个模型 API Key | DeepSeek 官方，或任意 OpenAI 兼容端点 |
+
+### 首次配置
+
+打开设置（右上齿轮）：
+
+- **模型**：选服务商、填 Base URL、模型名与 API Key。默认指向 DeepSeek 的 `https://api.deepseek.com` 与 `deepseek-chat`；用别的兼容端点时把 Base URL 改成 `https://<你的域名>/v1` 这类形式。
+- **采集**：默认只统计已提交的记录；想让未提交的工作区改动也进日报，把「包含未提交的工作区改动」打开。
+
+### 使用
+
+1. 点「+ 添加仓库」，选一个本地 Git 仓库目录。
+2. 进卡片，选日期（默认今天；周报取当周周一到所选日期）。
+3. 点「总结日报」或「总结周报」。生成时显示「采集 Git 提交 → 读取风格规则 → 调用模型生成 → 写入存档」四步，随时可以取消。
+4. 生成完的报告出现在卡片下方的存档里，点开可读，也能单独删除。同一仓库、同一类型、同一日期重复生成会覆盖旧记录。
+
+### 数据目录
+
+全部在 `%USERPROFILE%\.git-daily-weekly-report\app\` 下：
+
+| 路径 | 内容 |
+|------|------|
+| `cards.json` | 已添加的仓库卡片 |
+| `settings.json` | 模型与采集设置 |
+| `secrets.json` | API Key，用 Windows DPAPI 按当前账户加密，换机或换账户要重填 |
+| `style/report-style.md` | 报告风格规则，首次启动自动写入，可自己改；删掉下次启动会重新生成 |
+| `reports/<仓库目录名>/<日期>-<类型>.md` | 生成的报告，带 front matter |
+| `app.log` | 启动与错误日志，出问题先看它 |
+
+卸载就是删掉 exe；想连数据一起清掉，再删上面这个目录。
+
+### 从源码构建
+
+需要 Go 1.22+、Node.js（只有改前端才用得上，当前前端是纯静态文件）与 Wails CLI：
+
+```bash
+cd app
+
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+wails build -trimpath -webview2 browser -ldflags "-s -w"
 ```
 
-`SKILL.md` 提供主要工作流；`references/report-style.md` 在生成正文、需要判断写作风格时读取，`references/push-config.md` 在需要填写推送配置时读取；脚本按技能目录定位，可被 dsh、Codex 的任意安装位置调用。
+产物是 `app/build/bin/GitReport.exe`。跑测试与静态检查：
+
+```bash
+cd app
+go test ./...
+go vet ./...
+```
+
+### 发版
+
+推一个 `app-v<版本>` 标签（例如 `app-v0.2.0`），`.github/workflows/release-app.yml` 会在 Windows runner 上构建并把 `GitReport.exe` 发到 Releases；标签里的版本号会通过 `-ldflags` 注入成应用内的当前版本，应用「设置 → 检查更新」就是读这份 Release 做比较并支持一键升级。
+
+注意应用版本与插件的 `v*` 标签是两套：`v*` 发 npm 包，`app-v*` 发桌面端产物，互不干扰。
+
+---
 
 ## 使用范围
 

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "GitReport",
+  "outputfilename": "GitReport",
+  "frontend:install": "",
+  "frontend:build": "",
+  "author": {
+    "name": "GitReport"
+  },
+  "info": {
+    "companyName": "GitReport",
+    "productName": "GitReport",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright © 2026"
+  }
+}

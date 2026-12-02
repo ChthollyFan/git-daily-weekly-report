@@ -9,8 +9,6 @@
 - 改动技能内容后，同步 `package.json` 与 `.codex-plugin/plugin.json` 两处 `version`，二者必须一致：前者决定 npm 版本，后者是 Codex 的插件缓存目录名。
 - 发布走 tag：打 `vX.Y.Z` 后推送，`.github/workflows/publish.yml` 会校验 tag 与 `package.json` 的版本一致，已发布过的版本直接跳过。
 - 待提交文件的编码保持 UTF-8 无 BOM，提交前检查乱码与冲突标记。
-- `scripts/__pycache__/` 是 Python 运行缓存，已移入 `待删除/scripts-pycache/` 等待手工清理，不要提交，也不要在文档里引用它。
-- `待删除/` 是待清理文件的暂存目录，被 `.gitignore` 忽略，不要提交。
 - 仓库与 npm 包面向技能分发，不要往 `package.json` 的 `files` 白名单里加与运行无关的文件。
 
 ## 校验
