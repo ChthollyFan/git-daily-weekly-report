@@ -42,6 +42,10 @@ export function ListCards() {
   return window['go']['main']['App']['ListCards']();
 }
 
+export function ListPlugins() {
+  return window['go']['main']['App']['ListPlugins']();
+}
+
 export function ListReports(arg1) {
   return window['go']['main']['App']['ListReports'](arg1);
 }
@@ -72,4 +76,8 @@ export function SaveSettings(arg1) {
 
 export function SetAPIKey(arg1) {
   return window['go']['main']['App']['SetAPIKey'](arg1);
+}
+
+export function SetPluginEnabled(arg1, arg2) {
+  return window['go']['main']['App']['SetPluginEnabled'](arg1, arg2);
 }

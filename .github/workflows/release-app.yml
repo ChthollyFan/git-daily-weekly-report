@@ -45,6 +45,4 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: GitReport ${{ env.APP_VERSION }}
           files: GitReport.exe
-          body: |
-            桌面端构建，下载 GitReport.exe 直接运行即可；
-            已有旧版本的用户也可以在应用内「设置 → 检查更新」里直接升级。
+          body_path: .github/release-notes-app.md

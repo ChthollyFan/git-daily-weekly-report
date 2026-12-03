@@ -29,7 +29,15 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 250, G: 250, B: 249, A: 1},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
+		OnBeforeClose:    app.onBeforeClose,
+		OnShutdown:       app.onShutdown,
 		Bind:             []interface{}{app},
+		// 只留一个实例：点通知会用 gitreport:// 再拉起一次进程，
+		// 那个进程启动后会立刻退出，把参数转交给已有窗口处理。
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               "gitreport-single-instance",
+			OnSecondInstanceLaunch: app.onSecondInstance,
+		},
 	})
 	if err != nil {
 		// 窗口已经在跑时不弹错也没地方显示，直接打到 stderr 供命令行排查。

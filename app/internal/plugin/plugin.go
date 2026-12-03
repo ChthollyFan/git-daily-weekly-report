@@ -2,8 +2,10 @@ package plugin
 
 import (
 	"context"
+	"errors"
 
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/llm"
+	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/store"
 )
 
 // Generator 是「拼好提示词之后、拿到报告正文之前」这一段的可替换接缝。
@@ -25,4 +27,83 @@ func (Default) Name() string { return "default" }
 // Complete 调用 llm.Complete。
 func (Default) Complete(ctx context.Context, req llm.Request) (string, error) {
 	return llm.Complete(ctx, req)
+}
+
+// Descriptor 描述一个内置插件在插件中心里的展示信息。
+// 插件是编译进程序的，这里只有「有哪些、叫什么、长什么样」，不含任何行为。
+type Descriptor struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Summary string `json:"summary"`
+	Icon    string `json:"icon"`
+}
+
+// builtins 是全部内置插件。新增一个插件只需要在这里加一项，并在前端补一个页面。
+// 默认全部关闭：用户到插件中心「安装」之后才生效。
+var builtins = []Descriptor{
+	{
+		ID:      "style",
+		Name:    "自定义风格",
+		Summary: "用自己写的一份 Markdown 风格说明，替换应用内置的报告风格",
+		Icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+			stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/>
+			<path d="M14.5 6.5l3 3"/></svg>`,
+	},
+	{
+		ID:      "schedule",
+		Name:    "定时生成与推送",
+		Summary: "按计划自动生成日报或周报，并用 Windows 通知提醒你",
+		Icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+			stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/>
+			<path d="M12 7.5v5l3 2"/></svg>`,
+	},
+}
+
+// Registry 把内置插件清单与落盘的启用状态合在一起。
+type Registry struct {
+	store *store.Store
+}
+
+// New 构造注册表；启用状态每次都从磁盘现读，改完立即生效。
+func New(st *store.Store) *Registry { return &Registry{store: st} }
+
+// All 返回全部内置插件描述符。
+func (r *Registry) All() []Descriptor {
+	return append([]Descriptor(nil), builtins...)
+}
+
+// Get 按 id 查一个内置插件。
+func (r *Registry) Get(id string) (Descriptor, bool) {
+	for _, d := range builtins {
+		if d.ID == id {
+			return d, true
+		}
+	}
+	return Descriptor{}, false
+}
+
+// IsEnabled 判断插件是否已启用；不在注册表里的 id 一律视为未启用。
+func (r *Registry) IsEnabled(id string) bool {
+	if _, ok := r.Get(id); !ok {
+		return false
+	}
+	state, err := r.store.Plugins()
+	if err != nil {
+		// 读不出来就按未启用来，宁可退回内置行为也不要让生成链因为一个配置文件挂掉
+		return false
+	}
+	for _, v := range state.Enabled {
+		if v == id {
+			return true
+		}
+	}
+	return false
+}
+
+// SetEnabled 启用或关闭插件并落盘；id 不在注册表里时返回错误。
+func (r *Registry) SetEnabled(id string, enabled bool) error {
+	if _, ok := r.Get(id); !ok {
+		return errors.New("插件不存在: " + id)
+	}
+	return r.store.SetPluginEnabled(id, enabled)
 }

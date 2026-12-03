@@ -1,3 +1,28 @@
+export namespace main {
+	
+	export class PluginInfo {
+	    id: string;
+	    name: string;
+	    summary: string;
+	    icon: string;
+	    enabled: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new PluginInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.summary = source["summary"];
+	        this.icon = source["icon"];
+	        this.enabled = source["enabled"];
+	    }
+	}
+
+}
+
 export namespace store {
 	
 	export class Card {

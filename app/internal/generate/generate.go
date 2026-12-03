@@ -26,6 +26,7 @@ type ProgressFunc func(step int, label string)
 type Service struct {
 	store  *store.Store
 	gen    plugin.Generator
+	style  func() (string, error)
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	busy   bool
@@ -37,6 +38,16 @@ func NewService(st *store.Store, gen plugin.Generator) *Service {
 		gen = plugin.Default{}
 	}
 	return &Service{store: st, gen: gen}
+}
+
+/**
+ * @brief 注入风格来源
+ * @param fn 返回当前应生效的风格正文
+ * @note 由上层决定「插件风格还是应用自带风格」，生成链路只取文字；
+ *       未注入时退回读应用自带的那份，行为与插件化之前一致
+ */
+func (s *Service) SetStyleResolver(fn func() (string, error)) {
+	s.style = fn
 }
 
 // Generate 生成一份报告并落盘；失败时不会留下半截文件。
@@ -147,6 +158,13 @@ func (s *Service) Generate(
 	return rec, nil
 }
 
+// IsBusy 报告当前是否有生成任务在跑；退出应用前用它决定要不要先问一句。
+func (s *Service) IsBusy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.busy
+}
+
 // Cancel 取消正在进行的生成；没有任务时是空操作。
 func (s *Service) Cancel() {
 	s.mu.Lock()
@@ -162,7 +180,14 @@ func (s *Service) Cancel() {
  * @note 风格随程序内置，首次运行写到数据目录，之后以磁盘那份为准；不再依赖技能仓库
  */
 func (s *Service) loadRules() (string, string, error) {
-	style, err := s.store.ReadStyle(prompt.DefaultStyle)
+	// 有注入就按注入的来源取（可能来自插件），否则退回应用自带的那份。
+	var style string
+	var err error
+	if s.style != nil {
+		style, err = s.style()
+	} else {
+		style, err = s.store.ReadStyle(prompt.DefaultStyle)
+	}
 	if err != nil {
 		return "", "", fmt.Errorf("读取风格规则失败: %w", err)
 	}

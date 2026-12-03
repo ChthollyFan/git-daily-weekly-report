@@ -62,6 +62,8 @@
     transition:background .13s,border-color .13s,filter .13s,box-shadow .13s
   }
   .btn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+  /* 禁用态要一眼看出来：UA 默认只改文字色，蓝底实心按钮会看着还能点 */
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
   .btn:active{transform:translateY(.5px)}
   .btn.sm{height:29px;padding:0 11px;font-size:12.5px;border-radius:8px}
   .btn.ghost{border-color:transparent;background:transparent}
@@ -99,6 +101,13 @@
   .empty b{display:block;font-size:14.5px;color:var(--text);margin-bottom:5px;font-weight:600}
   /* ---------- 详情 ---------- */
   .crumb{margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  /* 统一图标尺寸：内联 SVG 跟随文字色，各处只按需微调 */
+  .ic{width:16px;height:16px;flex-shrink:0;vertical-align:-3px}
+  .btn .ic{margin-right:5px}
+  .btn .ic.no-gap{margin-right:0}
+  .icon-btn .ic{width:13px;height:13px;margin:0}
+  .report-row .arrow .ic,.panel-head .chev .ic{width:14px;height:14px;vertical-align:0}
+  .step .dot .ic{width:12px;height:12px;vertical-align:0;stroke-width:2.6}
   .detail-head{display:flex;flex-direction:column;gap:7px;margin-bottom:22px}
   .detail-head .sub{font-size:12.5px;color:var(--muted)}
   .gen-bar{
@@ -191,6 +200,61 @@
   .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#15171c;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:80;box-shadow:0 12px 30px rgba(0,0,0,.32)}
   .toast.err{background:var(--danger)}
   @media (prefers-color-scheme:dark){.toast{background:#e7e9ed;color:#15171c}}
+
+  /* ---------- 插件中心 ---------- */
+  /* 负 margin 抵消 main 的 28px/22px 内边距，让左侧栏贴到内容区边缘，而不是浮在 padding 里 */
+  .plug-wrap{display:flex;margin:-28px -22px -90px;min-height:calc(100vh - 58px)}
+  .plug-nav{width:198px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+  .plug-nav .nav-item{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;cursor:pointer;font-size:13.5px;color:var(--muted);user-select:none;transition:.13s}
+  .plug-nav .nav-item:hover{background:var(--surface-2);color:var(--text)}
+  .plug-nav .nav-item.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
+  .plug-nav .nav-item svg{width:16px;height:16px;flex-shrink:0}
+  .plug-nav .nav-item .ico{width:16px;text-align:center;font-size:14px;flex-shrink:0;line-height:1}
+  /* 返回项与插件项区分开：只多留一点间距，尺寸沿用 nav-item */
+  .plug-nav .nav-back{margin-bottom:8px}
+  .plug-body{flex:1;min-width:0;padding:26px 30px 70px;max-width:820px}
+  .page-head{margin-bottom:20px}
+  .page-head h1{font-size:19px;font-weight:650;letter-spacing:.2px}
+  .page-head p{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.75}
+  .plug-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .plug{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);transition:.16s}
+  .plug:hover{border-color:var(--border-strong);box-shadow:var(--shadow)}
+  .plug .ico{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+  .plug .ico svg{width:20px;height:20px}
+  .plug h3{font-size:14.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+  .plug p{font-size:12.5px;color:var(--muted);flex:1;line-height:1.7}
+  .plug-actions{display:flex;gap:8px;align-items:center;margin-top:2px}
+  .plug-actions .hint{font-size:12px;color:var(--muted)}
+  .banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.7;margin-bottom:18px;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+  .banner.ok{background:rgba(31,138,76,.10);border-color:rgba(31,138,76,.28);color:#1c7a45}
+  .banner.warn{background:rgba(178,108,0,.10);border-color:rgba(178,108,0,.30);color:#8a5a00}
+  .banner .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0;margin-top:7px}
+  @media (prefers-color-scheme:dark){.banner.ok{color:#6fd39a}.banner.warn{color:#e0b062}}
+  .editor{width:100%;min-height:320px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.7;resize:vertical}
+  .editor:focus{outline:none;border-color:var(--accent)}
+  .editor-foot{display:flex;gap:10px;align-items:center;margin-top:12px}
+  .editor-foot .path{font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .plug-body .hint{font-size:12px;color:var(--muted);margin-top:10px}
+  .plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 4px}
+  .plan-head .hint{margin:0}
+  .plan{border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-top:12px;background:var(--surface)}
+  .plan.orphan{border-style:dashed}
+  .plan-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .plan-top b{font-size:14px}
+  .plan-when{font-size:12.5px;color:var(--muted);margin-left:8px}
+  .plan-switches{display:flex;gap:16px;flex-wrap:wrap}
+  .mini-switch{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+  .mini-switch input{width:14px;height:14px;accent-color:var(--accent);cursor:pointer}
+  .plan-last{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .plan-last .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:middle}
+  .plan-last .dot.ok{background:#2f9e5f}
+  .plan-last .dot.bad{background:#d64545}
+  .plan-actions{display:flex;gap:8px;margin-top:12px}
+  .week-picks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px}
+  .week-picks .mini-switch{font-size:13px}
+  .hist{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+  .hist-row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:var(--muted)}
+  .hist-row .btn{margin-left:auto}
 </style>
 </head>
 <body>
@@ -205,7 +269,8 @@
   </div>
   <div class="spacer"></div>
   <input class="search" id="search" placeholder="搜索仓库…" autocomplete="off">
-  <button class="btn ghost" data-act="settings" title="设置">⚙</button>
+  <button class="btn ghost" data-act="open-plugins" title="插件中心"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5a2 2 0 114 0V6h4.5v4.5h-1.5a2 2 0 110 4h1.5V19H13v-1.5a2 2 0 10-4 0V19H4.5v-4.5H6a2 2 0 100-4H4.5V6H10z"/></svg>插件</button>
+  <button class="btn ghost" data-act="settings" title="设置"><svg class="ic no-gap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6"/></svg></button>
 </header>
 
 <main id="view"></main>
@@ -218,6 +283,13 @@
   // ---------- 数据 ----------
   // 卡片与设置全部来自 Go 侧，这里只保留运行期副本。
   var cards = [];
+  // 插件清单也全部来自 Go 侧：内置插件的描述符 + 当前是否已安装
+  var plugins = [];
+  var schedules = [];
+  // pushHistory 按计划分组存推送记录，键是 planId
+  var pushHistory = {};
+  var styleState = null;  // 后端给的风格快照：来源/正文/路径/说明
+  var styleDraft = null;  // 编辑中的正文；null 表示跟磁盘一致、没动过
   var settings = {
     provider: "DeepSeek",
     baseUrl: "https://api.deepseek.com",
@@ -227,7 +299,7 @@
     authorEmails: ""
   };
 
-  var state = { view: "wall", cardId: null, key: null, gen: null, confirm: null, q: "", theme: "system", panels: {}, version: "" };
+  var state = { view: "wall", cardId: null, key: null, gen: null, confirm: null, q: "", theme: "system", panels: {}, version: "", plugPage: "market", planForm: null, histOpen: null };
 
   // 删卡时选「保留存档」的仓库：按小写路径暂存报告，重新添加时带回
   var archived = {};
@@ -244,6 +316,21 @@
   }
   function fmtDate(d) { var p = d.split("-"); return p[1] + "-" + p[2]; }
   function typeName(t) { return t === "weekly" ? "周报" : "日报"; }
+
+  // 界面图标统一走内联 SVG：emoji 与 ←✕›✓ 这类字符字形的差异太大，跨系统渲染不一致
+  var ICONS = {
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M4.5 12.5l5 5 10-11"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6"/>',
+    puzzle: '<path d="M10 4.5a2 2 0 114 0V6h4.5v4.5h-1.5a2 2 0 110 4h1.5V19H13v-1.5a2 2 0 10-4 0V19H4.5v-4.5H6a2 2 0 100-4H4.5V6H10z"/>',
+    cart: '<path d="M3 4.5h2.2l2.3 9.8a1.8 1.8 0 001.75 1.4h6.5a1.8 1.8 0 001.75-1.35L20 8H6.2"/><circle cx="9.6" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/>'
+  };
+
+  function icon(name, cls) {
+    return '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || "") + '</svg>';
+  }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   // ---------- 与 Go 侧通信 ----------
@@ -268,24 +355,47 @@
       body: r.body, model: r.model
     };
   }
+  // 并发守卫：生成完成与计划变更事件会连着触发 loadAll，两次交错执行会把卡片 push 两遍。
+  // 用自增序号让后发起的那次赢，过期的那次直接放弃结果。
+  var loadSeq = 0;
   async function loadAll() {
     if (!bindAPI()) return;
+    var seq = ++loadSeq;
     // 版本号来自 main.Version，发布时由 tag 通过 -ldflags 注入，本地开发是 0.1.0
     state.version = (await api.GetVersion()) || "";
     var list = (await api.ListCards()) || [];
     var st = (await api.GetSettings()) || {};
+    if (seq !== loadSeq) return;
     settings.provider = st.provider || "DeepSeek";
     settings.baseUrl = st.baseUrl || "https://api.deepseek.com";
     settings.model = st.model || "deepseek-chat";
     settings.includeWorktree = !!st.includeWorktreeChanges;
+    settings.closeAction = st.closeAction || "exit";
     settings.authorEmails = (st.authorEmails || []).join(", ");
     settings.key = st.apiKeyConfigured ? "已保存" : "";
-    cards = [];
+    var next = [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var rs = (await api.ListReports(c.id)) || [];
-      cards.push({ id: c.id, name: c.name, path: c.path, reportDir: c.reportDir, reports: rs.map(mapReport) });
+      if (seq !== loadSeq) return;
+      next.push({ id: c.id, name: c.name, path: c.path, reportDir: c.reportDir, reports: rs.map(mapReport) });
     }
+    plugins = (await api.ListPlugins()) || [];
+    try { schedules = (await api.ListSchedules()) || []; } catch (err) { schedules = []; }
+    try {
+      var hist = (await api.ListPushHistory("")) || [];
+      pushHistory = {};
+      for (var h = 0; h < hist.length; h++) {
+        var pid = hist[h].planId;
+        if (!pushHistory[pid]) pushHistory[pid] = [];
+        pushHistory[pid].push(hist[h]);
+      }
+    } catch (err) { pushHistory = {}; }
+    try { styleState = await api.GetStyleState(); } catch (err) { styleState = null; }
+    if (seq !== loadSeq) return;
+    cards = next;
+    // 只在还没动过编辑框时同步，免得刷新数据把用户正在写的字冲掉
+    if (styleDraft === null && styleState) styleDraft = styleState.content;
     render();
   }
   function bindRuntimeEvents() {
@@ -300,6 +410,20 @@
       if (!state.gen) return;
       state.gen.error = p.message || "生成失败";
       showGen();
+    });
+    window.runtime.EventsOn("schedule:changed", function () {
+      // 计划被改动或跑完一次，重拉列表；正停在计划页时顺手重绘
+      loadAll().then(function () {
+        if (state.view === "plugins" && state.plugPage === "schedule") render();
+      });
+    });
+    window.runtime.EventsOn("report:open", function (p) {
+      // 从系统通知点进来：直接翻到那份报告
+      if (!p || !p.cardId || !p.date || !p.type) return;
+      state.cardId = p.cardId;
+      state.key = p.date + "|" + p.type;
+      state.view = "reading";
+      render();
     });
   }
 
@@ -342,6 +466,7 @@
     else if (state.view === "detail") v.innerHTML = viewDetail();
     else if (state.view === "reading") v.innerHTML = viewReading();
     else if (state.view === "settings") v.innerHTML = viewSettings();
+    else if (state.view === "plugins") v.innerHTML = viewPlugins();
   }
 
   function viewWall() {
@@ -386,14 +511,14 @@
               '<span class="date">' + esc(r.date.slice(5)) + '</span>' +
               '<span class="badge ' + (r.type === "weekly" ? "weekly" : "") + '">' + typeName(r.type) + '</span>' +
               '<span class="preview">' + esc(first) + '</span>' +
-              '<button class="icon-btn" data-act="del-report" data-id="' + c.id + '" data-key="' + r.date + "|" + r.type + '" title="删除这份报告">✕</button>' +
-              '<span class="arrow">›</span>' +
+              '<button class="icon-btn" data-act="del-report" data-id="' + c.id + '" data-key="' + r.date + "|" + r.type + '" title="删除这份报告">' + icon("close") + '</button>' +
+              '<span class="arrow">' + icon("chevron") + '</span>' +
             '</div>';
         }).join("")
       : '<div class="empty"><b>还没有报告</b>点上面的「总结日报」或「总结周报」生成第一份</div>';
 
     return '' +
-      '<div class="crumb"><button class="btn ghost sm" data-act="home">← 全部仓库</button></div>' +
+      '<div class="crumb"><button class="btn ghost sm" data-act="home">' + icon("back") + '全部仓库</button></div>' +
       '<div class="detail-head">' +
         '<h1>' + esc(c.name) + '</h1>' +
         '<div class="sub">' + esc(c.path) + ' · 当前分支 <b>' + esc(c.branch) + '</b></div>' +
@@ -420,7 +545,7 @@
     var title = r.type === "weekly" ? "本周工作总结" : "今日工作总结";
     return '' +
       '<div class="paper-wrap">' +
-        '<div class="crumb"><button class="btn ghost sm" data-act="open-card" data-id="' + c.id + '">← ' + esc(c.name) + '</button></div>' +
+        '<div class="crumb"><button class="btn ghost sm" data-act="open-card" data-id="' + c.id + '">' + icon("back") + esc(c.name) + '</button></div>' +
         '<div class="paper">' +
           '<h1>' + title + '</h1>' +
           '<div class="sub">' + esc(r.date) + ' · ' + typeName(r.type) + ' · 生成于 ' + esc(r.at) + '</div>' +
@@ -441,7 +566,7 @@
         '<div class="panel-head" data-act="toggle-panel">' +
           '<span class="ttl">' + esc(title) + '</span>' +
           '<span class="summary">' + esc(summary) + '</span>' +
-          '<span class="chev">›</span>' +
+          '<span class="chev">' + icon("chevron") + '</span>' +
         '</div>' +
         '<div class="panel-body">' + body + '</div>' +
       '</div>';
@@ -489,16 +614,335 @@
         '<button class="seg-item' + (state.theme === "system" ? " on" : "") + '" data-act="set-theme" data-theme="system">跟随系统</button>' +
       '</div>';
 
+    var closeText = settings.closeAction === "tray" ? "最小化到托盘" : "直接退出";
+    var windowBody =
+      '<div class="hint">关掉窗口以后怎么处理。选「最小化到托盘」后应用留在系统托盘里，定时计划照常跑。</div>' +
+      '<div class="field"><label>关闭窗口时</label><select id="st-close">' +
+        '<option value="exit"' + (settings.closeAction === "tray" ? "" : " selected") + '>直接退出</option>' +
+        '<option value="tray"' + (settings.closeAction === "tray" ? " selected" : "") + '>最小化到托盘</option></select>' +
+        '<div class="tip">托盘图标左键单击显示窗口，右键弹出菜单。</div></div>';
+
     return '' +
-      '<div class="crumb"><button class="btn ghost sm" data-act="home">← 全部仓库</button></div>' +
+      '<div class="crumb"><button class="btn ghost sm" data-act="home">' + icon("back") + '全部仓库</button></div>' +
       '<h1 style="margin-bottom:18px">设置</h1>' +
       panelHTML("appearance", "外观", themeName, appearanceBody) +
       panelHTML("model", "模型", settings.provider + " · " + settings.model, modelBody) +
       panelHTML("rules", "风格文件", "style/report-style.md", rulesBody) +
       panelHTML("collect", "采集", "当前分支 · " + (settings.includeWorktree ? "含" : "不含") + "工作区改动", collectBody) +
+      panelHTML("window", "窗口", closeText, windowBody) +
       panelHTML("update", "检查更新", "v" + (state.version || "0.1.0"), updateBody) +
       panelHTML("about", "关于本项目", "GitHub", aboutBody) +
       '<div style="margin-top:18px"><button class="btn primary" data-act="save-settings">保存设置</button></div>';
+  }
+
+  // ---------- 插件中心 ----------
+  function pluginById(id) {
+    for (var i = 0; i < plugins.length; i++) if (plugins[i].id === id) return plugins[i];
+    return null;
+  }
+
+  // 页内路由只有「商城」和「某个已安装插件」两种；插件不在或已移除时退回商城
+  function viewPlugins() {
+    var cur = state.plugPage || "market";
+    var p = cur === "market" ? null : pluginById(cur);
+    if (cur !== "market" && (!p || !p.enabled)) { cur = "market"; state.plugPage = "market"; }
+    var body = cur === "market" ? plugMarket() : plugPage(p);
+    return '<div class="plug-wrap">' + plugNav(cur) + '<div class="plug-body">' + body + '</div></div>';
+  }
+
+  function plugNav(cur) {
+    // 顶部返回项与下面的插件项同排，箭头用图标，文字保持原样
+    var items = '<div class="nav-item nav-back" data-act="home" title="全部仓库">' +
+      icon("back") + '全部仓库</div>';
+    items += '<div class="nav-item' + (cur === "market" ? " on" : "") +
+      '" data-act="plug-nav" data-page="market"><span class="ico">' + icon("cart") + '</span>插件商城</div>';
+    plugins.forEach(function (p) {
+      if (!p.enabled) return;
+      // 图标是 Go 侧内置的 SVG 常量，不走用户输入，直接插入
+      items += '<div class="nav-item' + (cur === p.id ? " on" : "") +
+        '" data-act="plug-nav" data-page="' + esc(p.id) + '">' + p.icon + esc(p.name) + '</div>';
+    });
+    return '<nav class="plug-nav">' + items + '</nav>';
+  }
+
+  function plugMarket() {
+    var list = plugins.map(function (p) {
+      var act = p.enabled
+        ? '<button class="btn sm" data-act="plug-open" data-id="' + esc(p.id) + '">打开</button>' +
+          '<button class="btn sm text-danger" data-act="plug-remove" data-id="' + esc(p.id) + '">移除</button>' +
+          '<span class="badge">已安装</span>'
+        : '<button class="btn sm primary" data-act="plug-install" data-id="' + esc(p.id) + '">安装</button>' +
+          '<span class="hint">默认关闭</span>';
+      return '<div class="plug">' +
+        '<div class="ico">' + p.icon + '</div>' +
+        '<h3>' + esc(p.name) + '</h3>' +
+        '<p>' + esc(p.summary) + '</p>' +
+        '<div class="plug-actions">' + act + '</div>' +
+      '</div>';
+    }).join("");
+    return '<div class="page-head"><h1>插件商城</h1>' +
+        '<p>插件都是应用内置的，装不装只影响功能是否启用。移除后数据仍然留在本地，不会删除。</p></div>' +
+      '<div class="plug-grid">' + list + '</div>';
+  }
+
+  function plugPage(p) {
+    if (p.id === "style") return plugStylePage(p);
+    if (p.id === "schedule") return plugSchedulePage(p);
+    return '<div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(p.summary) + '</p></div>' +
+      '<div class="empty"><b>设置项接入中</b>这个插件的具体配置会在接下来的阶段补上。</div>';
+  }
+
+  // 风格三态各自一条状态条：绿=插件风格生效，黄=插件启用了但文件还空着，中性=内置默认
+  function styleBanner(s) {
+    if (s.source === "plugin") {
+      return '<div class="banner ok"><span class="dot"></span><div><b>当前生效：插件风格</b><br>' +
+        '应用自带的风格文件当前不生效，两份互不覆盖。</div></div>';
+    }
+    if (s.source === "app") {
+      return '<div class="banner warn"><span class="dot"></span><div><b>当前生效：应用自带风格</b><br>' +
+        esc(s.note || "插件风格还是空的，写好并保存后会自动切过来。") + '</div></div>';
+    }
+    return '<div class="banner"><span class="dot"></span><div><b>当前生效：内置默认风格</b><br>' +
+      '两份风格都还没改过，生成时用的是随程序内置的那一份。</div></div>';
+  }
+
+  function plugStylePage(p) {
+    var s = styleState || { source: "default", content: "", path: "", note: "" };
+    var draft = styleDraft === null ? s.content : styleDraft;
+    var dirty = draft !== s.content;
+    return '<div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(p.summary) + '</p></div>' +
+      styleBanner(s) +
+      '<textarea class="editor" id="style-editor" spellcheck="false" ' +
+        'placeholder="在这里写你的风格说明，保存后下次生成就会用它">' + esc(draft) + '</textarea>' +
+      '<div class="editor-foot">' +
+        '<button class="btn primary" data-act="style-save"' + (dirty ? "" : " disabled") + '>保存</button>' +
+        '<button class="btn" data-act="style-revert"' + (dirty ? "" : " disabled") + '>放弃修改</button>' +
+        '<span class="path" title="' + esc(s.path) + '">' + esc(s.path) + '</span>' +
+      '</div>' +
+      '<p class="hint">保存会整份覆盖这个文件，不留历史版本。</p>';
+  }
+
+  // ---------- 定时生成与推送 ----------
+  var WEEK_NAMES = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "日" };
+  var RUN_TEXT = { ok: "成功", failed: "失败", cancelled: "已取消", skipped: "已跳过" };
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  // planWhen 把计划渲染成一句人能读的频率说明；没勾星期几就是每天都跑。
+  function planWhen(plan) {
+    var t = pad2(plan.hour) + ":" + pad2(plan.minute);
+    var days = (plan.weekdays || []).slice().sort(function (a, b) { return a - b; });
+    if (!days.length || days.length === 7) return "每天 " + t;
+    return "每周" + days.map(function (d) { return WEEK_NAMES[d] || "?"; }).join("、") + " " + t;
+  }
+
+  function runLine(run) {
+    var dot = run.result === "ok" ? "ok" : (run.result === "failed" ? "bad" : "");
+    var when = String(run.finishedAt || run.startedAt || "").replace("T", " ").slice(0, 16);
+    return '<span class="dot ' + dot + '"></span>' + esc(RUN_TEXT[run.result] || run.result) +
+      (run.reason ? "（" + esc(run.reason) + "）" : "") + ' <span class="muted">' + esc(when) + '</span>';
+  }
+
+  // pushRows 渲染一条计划的推送记录；失败的记录带一个重试按钮，重发同一份报告
+  function pushRows(planId) {
+    var list = pushHistory[planId] || [];
+    if (!list.length) return '<div class="hist"><p class="hint">还没有推送记录。</p></div>';
+    return '<div class="hist">' + list.map(function (r) {
+      var ok = r.result === "ok";
+      var when = String(r.at || "").replace("T", " ").slice(0, 16);
+      return '<div class="hist-row"><span class="dot ' + (ok ? "ok" : "bad") + '"></span>' +
+        esc(ok ? "发送成功" : "发送失败") +
+        (r.reason ? "（" + esc(r.reason) + "）" : "") +
+        ' <span class="muted">' + esc(when) + '</span>' +
+        (ok ? "" : '<button class="btn sm" data-act="push-retry" data-id="' + esc(planId) +
+          '" data-path="' + esc(r.reportPath || "") + '">重试</button>') +
+        '</div>';
+    }).join("") + '</div>';
+  }
+
+  function planCardHTML(plan) {
+    var card = getCard(plan.cardId);
+    var orphan = !card;
+    return '<div class="plan' + (orphan ? " orphan" : "") + '">' +
+      '<div class="plan-top"><div><b>' + esc(card ? card.name : "卡片已删除") + '</b>' +
+        '<span class="badge' + (plan.kind === "weekly" ? " weekly" : "") + '">' +
+          (plan.kind === "weekly" ? "周报" : "日报") + '</span>' +
+        '<span class="plan-when">' + esc(planWhen(plan)) + '</span></div>' +
+      '<div class="plan-switches">' +
+        '<label class="mini-switch"><input type="checkbox" data-act="plan-toggle" data-id="' + esc(plan.id) + '"' +
+          (plan.enabled ? " checked" : "") + '>计划启用</label>' +
+        '<label class="mini-switch"><input type="checkbox" data-act="plan-notify" data-id="' + esc(plan.id) + '"' +
+          (plan.notify ? " checked" : "") + '>生成后弹通知</label>' +
+      '</div></div>' +
+      (orphan ? '<p class="hint">这张卡片已经删掉了，计划不会再触发，可以删掉它。</p>' : '') +
+      '<div class="plan-last">上次：' + (plan.lastRun ? runLine(plan.lastRun) : '<span class="muted">还没跑过</span>') + '</div>' +
+      (state.histOpen === plan.id ? pushRows(plan.id) : "") +
+      '<div class="plan-actions">' +
+        '<button class="btn sm" data-act="plan-hist" data-id="' + esc(plan.id) + '">' +
+          (state.histOpen === plan.id ? "收起记录" : "最近记录") + '</button>' +
+        (orphan ? "" : '<button class="btn sm" data-act="plan-run" data-id="' + esc(plan.id) + '">立即生成</button>') +
+        '<button class="btn sm" data-act="plan-edit" data-id="' + esc(plan.id) + '">编辑</button>' +
+        '<button class="btn sm danger" data-act="plan-del" data-id="' + esc(plan.id) + '">删除</button>' +
+      '</div></div>';
+  }
+
+  function plugSchedulePage(p) {
+    var list = schedules.length
+      ? schedules.map(planCardHTML).join("")
+      : '<div class="empty"><b>还没有计划</b>建一条计划，应用会在指定时间自动生成报告。</div>';
+    // 关窗就退出的话计划等于不跑，这里直接指路到设置里的开关。
+    var runtime = settings.closeAction === "tray"
+      ? "只在应用运行时生效。关掉窗口后应用留在托盘里，计划照常触发。"
+      : "只在应用运行时生效，关掉窗口就退出、不会触发。想让它在后台跑，去设置里把「关闭窗口时」改成「最小化到托盘」。";
+    return '<div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(p.summary) + '</p></div>' +
+      '<div class="plan-head"><span class="hint">' + runtime + '</span>' +
+        '<span><button class="btn sm" data-act="notify-test">发送测试通知</button> ' +
+        '<button class="btn primary" data-act="plan-new">新建计划</button></span></div>' +
+      list;
+  }
+
+  function planFormHTML() {
+    var f = state.planForm;
+    var cardOpts = cards.map(function (c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === f.cardId ? " selected" : "") + '>' + esc(c.name) + '</option>';
+    }).join("");
+    var picked = f.weekdays || [];
+    var weekOpts = "";
+    for (var d = 1; d <= 7; d++) {
+      weekOpts += '<label class="mini-switch"><input type="checkbox" data-weekday="' + d + '"' +
+        (picked.indexOf(d) >= 0 ? " checked" : "") + '>周' + WEEK_NAMES[d] + '</label>';
+    }
+    return '<div class="layer"><div class="modal"><h2>' + (f.id ? "编辑计划" : "新建计划") + '</h2>' +
+      '<div class="sub">到点后应用会自动生成一次，生成完成后按需要弹 Windows 通知。</div>' +
+      '<div class="field"><label>仓库卡片</label><select data-field="cardId">' + cardOpts + '</select></div>' +
+      '<div class="field"><label>报告类型</label><select data-field="kind">' +
+        '<option value="daily"' + (f.kind === "daily" ? " selected" : "") + '>日报</option>' +
+        '<option value="weekly"' + (f.kind === "weekly" ? " selected" : "") + '>周报</option></select></div>' +
+      '<div class="field"><label>星期几</label><div class="week-picks">' + weekOpts + '</div>' +
+        '<p class="tip">不勾就是每天都跑</p></div>' +
+      '<div class="field"><label>时间</label><input type="time" data-field="time" value="' + esc(f.time) + '"></div>' +
+      '<div class="field">' +
+        '<label class="mini-switch"><input type="checkbox" data-field="notify"' + (f.notify ? " checked" : "") +
+          '>生成后弹通知</label>' +
+        '<label class="mini-switch"><input type="checkbox" data-field="enabled"' + (f.enabled ? " checked" : "") +
+          '>立即启用（不勾选就先存着，不触发）</label>' +
+      '</div>' +
+      '<div class="modal-actions"><button class="btn" data-act="plan-cancel">取消</button>' +
+        '<button class="btn primary" data-act="plan-save">保存</button></div></div></div>';
+  }
+
+  function openPlanForm(plan) {
+    if (plan) {
+      state.planForm = {
+        id: plan.id, cardId: plan.cardId, kind: plan.kind, weekdays: (plan.weekdays || []).slice(),
+        hour: plan.hour, minute: plan.minute, enabled: plan.enabled, notify: plan.notify,
+        time: pad2(plan.hour) + ":" + pad2(plan.minute)
+      };
+    } else {
+      state.planForm = {
+        id: "", cardId: cards.length ? cards[0].id : "", kind: "daily", weekdays: [],
+        hour: 21, minute: 0, enabled: true, notify: true, time: "21:00"
+      };
+    }
+    $("#layer").innerHTML = planFormHTML();
+  }
+
+  async function savePlanForm() {
+    var f = state.planForm;
+    if (!f) return;
+    if (!f.cardId) { toast("还没有卡片，先添加一个仓库", true); return; }
+    var hh = parseInt(String(f.time).split(":")[0], 10);
+    var mm = parseInt(String(f.time).split(":")[1], 10);
+    try {
+      await api.SaveSchedule({
+        id: f.id || "",
+        cardId: f.cardId,
+        kind: f.kind,
+        hour: isNaN(hh) ? 0 : hh,
+        minute: isNaN(mm) ? 0 : mm,
+        weekdays: (f.weekdays || []).slice().sort(function (a, b) { return a - b; }),
+        enabled: f.enabled,
+        notify: f.notify
+      });
+      closePlanForm();
+      await loadAll();
+      toast("计划已保存");
+    } catch (err) {
+      toast(String(err), true);
+    }
+  }
+
+  function closePlanForm() {
+    state.planForm = null;
+    $("#layer").innerHTML = "";
+  }
+
+  async function planRun(id) {
+    var plan = schedules.filter(function (p) { return p.id === id; })[0];
+    if (!plan) return;
+    var card = getCard(plan.cardId);
+    if (!card) { toast("这张卡片已经删掉了", true); return; }
+    await runGen(card, plan.kind);
+  }
+
+  async function planDelete(id) {
+    askConfirm("删除这条计划？", "只是不再按计划生成，已经生成的报告不会动。", async function () {
+      try {
+        await api.DeleteSchedule(id);
+        await loadAll();
+        toast("计划已删除");
+      } catch (err) {
+        toast(String(err), true);
+      }
+    }, "删除");
+  }
+
+  // 有没保存的修改时拦一下导航，返回 true 表示可以走
+  function guardStyleDirty(next) {
+    if (!styleState || styleDraft === null || styleDraft === styleState.content) return true;
+    askChoice("风格还没保存", "离开会丢掉刚才写的内容。", [
+      { value: "stay", text: "留下先保存", primary: true },
+      { value: "leave", text: "仍然离开" }
+    ], function (v) {
+      if (v === "leave") { styleDraft = null; next(); }
+    });
+    return false;
+  }
+
+  async function saveStyle() {
+    if (styleDraft === null) return;
+    try {
+      await api.SaveCustomStyle(styleDraft);
+      styleDraft = null;
+      await loadAll();
+      toast("风格已保存");
+    } catch (err) {
+      toast(String(err), true);
+    }
+  }
+
+  // 所有视图跳转都先过一遍未保存检查，避免一按就走、草稿没了
+  function go(view) {
+    var jump = function () { state.view = view; render(); };
+    if (guardStyleDirty(jump)) jump();
+  }
+  function goPlugins(page) {
+    var jump = function () { state.view = "plugins"; state.plugPage = page; render(); };
+    if (guardStyleDirty(jump)) jump();
+  }
+
+  async function setPlugin(id, enabled) {
+    try {
+      await api.SetPluginEnabled(id, enabled);
+      // 移除正在查看的插件时先退回商城，否则会渲染一个已经不存在的页
+      if (!enabled && state.plugPage === id) state.plugPage = "market";
+      // 移除插件后编辑框里的草稿不再有意义，丢掉免得下次进来看到旧内容
+      if (!enabled) styleDraft = null;
+      state.view = "plugins";
+      await loadAll();
+      if (enabled) toast("已安装「" + ((pluginById(id) || {}).name || id) + "」");
+      else toast("已移除，数据仍保留在本地");
+    } catch (err) { toast(String(err), true); }
   }
 
   // ---------- 生成浮层 ----------
@@ -508,7 +952,7 @@
     var g = state.gen;
     var steps = STEP_NAMES.map(function (name, i) {
       var cls = i < g.step ? "done" : (i === g.step ? "active" : "");
-      return '<div class="step ' + cls + '"><span class="dot">' + (i < g.step ? "✓" : "") + '</span><span>' + name + '</span></div>';
+      return '<div class="step ' + cls + '"><span class="dot">' + (i < g.step ? icon("check") : "") + '</span><span>' + name + '</span></div>';
     }).join("");
     var extra = g.error ? '<div class="err-box">' + esc(g.error) + '</div>' : "";
     var actions = g.error
@@ -593,6 +1037,35 @@
   }
 
   // ---------- 事件 ----------
+  // 编辑框走 input 委托，避免每敲一个字就整页重绘（重绘会把输入焦点弄丢）
+  document.addEventListener("input", function (e) {
+    if (!e.target) return;
+    // 星期几是多选，单独维护一个数组
+    var weekDay = e.target.getAttribute ? e.target.getAttribute("data-weekday") : null;
+    if (weekDay && state.planForm) {
+      var day = parseInt(weekDay, 10);
+      var list = (state.planForm.weekdays || []).slice();
+      var at = list.indexOf(day);
+      if (e.target.checked && at < 0) list.push(day);
+      if (!e.target.checked && at >= 0) list.splice(at, 1);
+      state.planForm.weekdays = list.sort(function (a, b) { return a - b; });
+      return;
+    }
+    // 计划表单里的字段都带 data-field，改动直接写回草稿，不整页重绘
+    var field = e.target.getAttribute ? e.target.getAttribute("data-field") : null;
+    if (field && state.planForm) {
+      state.planForm[field] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+      return;
+    }
+    if (e.target.id !== "style-editor") return;
+    styleDraft = e.target.value;
+    var dirty = styleDraft !== ((styleState && styleState.content) || "");
+    var save = $('[data-act="style-save"]');
+    var revert = $('[data-act="style-revert"]');
+    if (save) save.disabled = !dirty;
+    if (revert) revert.disabled = !dirty;
+  });
+
   document.addEventListener("click", async function (e) {
     var t = e.target.closest("[data-act]");
     if (!t) return;
@@ -600,8 +1073,49 @@
     var id = t.getAttribute("data-id");
     var key = t.getAttribute("data-key");
 
-    if (act === "home") { state.view = "wall"; render(); return; }
-    if (act === "settings") { state.view = "settings"; render(); return; }
+    if (act === "home") { go("wall"); return; }
+    if (act === "settings") { go("settings"); return; }
+    if (act === "open-plugins") { goPlugins("market"); return; }
+    if (act === "plug-nav") { goPlugins(t.getAttribute("data-page")); return; }
+    if (act === "plug-open") { goPlugins(id); return; }
+    if (act === "plug-install") { await setPlugin(id, true); return; }
+    if (act === "plug-remove") { await setPlugin(id, false); return; }
+    if (act === "style-save") { await saveStyle(); return; }
+    if (act === "style-revert") { styleDraft = null; render(); return; }
+    if (act === "plan-new") { openPlanForm(null); return; }
+    if (act === "plan-save") { await savePlanForm(); return; }
+    if (act === "plan-cancel") { closePlanForm(); return; }
+    if (act === "plan-run") { await planRun(id); return; }
+    if (act === "plan-del") { await planDelete(id); return; }
+    if (act === "plan-edit") {
+      var plan = schedules.filter(function (p) { return p.id === id; })[0];
+      if (plan) openPlanForm(plan);
+      return;
+    }
+    if (act === "plan-toggle") {
+      try { await api.SetScheduleEnabled(id, t.checked); await loadAll(); } catch (err) { toast(String(err), true); }
+      return;
+    }
+    if (act === "plan-notify") {
+      try { await api.SetScheduleNotify(id, t.checked); await loadAll(); } catch (err) { toast(String(err), true); }
+      return;
+    }
+    if (act === "plan-hist") { state.histOpen = state.histOpen === id ? null : id; render(); return; }
+    if (act === "push-retry") {
+      try {
+        await api.RetryPush(id, t.getAttribute("data-path") || "");
+        await loadAll();
+        toast("已重新发送通知");
+      } catch (err) { toast(String(err), true); }
+      return;
+    }
+    if (act === "notify-test") {
+      try {
+        await api.TestNotification();
+        toast("测试通知已发出");
+      } catch (err) { toast(String(err), true); }
+      return;
+    }
     if (act === "open-card") { if (id) state.cardId = id; state.view = "detail"; render(); return; }
     if (act === "open-report") { state.cardId = id; state.key = key; state.view = "reading"; render(); return; }
     if (act === "gen") { e.stopPropagation(); var card = getCard(id); if (card) runGen(card, t.getAttribute("data-type")); return; }
@@ -634,7 +1148,8 @@
         "将从存档中移除 " + rr.date + " 的" + typeName(rr.type) + "，文件会被真正删除，无法恢复。",
         async function () {
           try {
-            await api.DeleteReport(dc.id, rr.date + "|" + rr.type);
+            // 后端只认 2026-12-01-daily 这种短横线格式，别再传竖线
+            await api.DeleteReport(dc.id, rr.date + "-" + rr.type);
             await loadAll();
             state.view = "detail"; state.cardId = dc.id;
             render(); toast("已删除");
@@ -710,7 +1225,9 @@
         baseUrl: ($("#st-baseurl") || {}).value || "",
         model: ($("#st-model") || {}).value || "",
         authorEmails: (($("#st-authors") || {}).value || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean),
-        includeWorktreeChanges: settings.includeWorktree
+        includeWorktreeChanges: settings.includeWorktree,
+        // 关闭行为后端会立刻应用到窗口关闭回调，改完这一步下次点 X 就按新设置走。
+        closeAction: ($("#st-close") || {}).value || "exit"
       };
       try {
         await api.SaveSettings(s);

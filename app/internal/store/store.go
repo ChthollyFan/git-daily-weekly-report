@@ -25,12 +25,19 @@ type Card struct {
 }
 
 // Settings 是全局设置。
+// 关闭窗口的两种行为：直接退出进程，或者收进托盘继续跑定时计划。
+const (
+	CloseActionExit = "exit"
+	CloseActionTray = "tray"
+)
+
 type Settings struct {
 	Provider         string `json:"provider"`
 	BaseURL          string `json:"baseUrl"`
 	Model            string `json:"model"`
 	APIKeyConfigured bool   `json:"apiKeyConfigured"`
 	IncludeWorktree  bool   `json:"includeWorktreeChanges"`
+	CloseAction      string `json:"closeAction"`
 }
 
 // Store 管理 app 目录下的两个 JSON 文件。
@@ -71,9 +78,13 @@ func (s *Store) Settings() (Settings, error) {
 	var set Settings
 	err := readJSON(s.settingsPath(), &set)
 	if os.IsNotExist(err) {
-		set = Settings{BaseURL: "https://api.deepseek.com", Model: "deepseek-chat"}
+		set = Settings{BaseURL: "https://api.deepseek.com", Model: "deepseek-chat", CloseAction: CloseActionExit}
 	} else if err != nil {
 		return Settings{}, err
+	}
+	// 老版本的 settings.json 里没有这个字段，补上默认值，避免上层拿到空串
+	if set.CloseAction == "" {
+		set.CloseAction = CloseActionExit
 	}
 	set.APIKeyConfigured = s.HasAPIKey()
 	return set, nil
@@ -221,17 +232,18 @@ func (s *Store) DeleteReport(cardID, reportID string) error {
 	if !ok {
 		return os.ErrNotExist
 	}
-	date, kind, ok := splitReportID(reportID)
+	date, kind, ok := SplitReportID(reportID)
 	if !ok {
 		return errors.New("报告标识格式不对")
 	}
 	return os.Remove(s.ReportPath(card.ReportDir, date, kind))
 }
 
-// splitReportID 把 2026-12-01-daily 拆成日期与类型。
-func splitReportID(id string) (string, string, bool) {
+// SplitReportID 把 2026-12-01-daily 拆成日期与类型。
+// 只认短横线一种格式：前后端传的都是这种，避免两套分隔符同时存在。
+func SplitReportID(id string) (string, string, bool) {
 	for _, k := range []string{"daily", "weekly"} {
-		if strings.HasSuffix(id, "-"+k) {
+		if strings.HasSuffix(id, "-"+k) && len(id) > len(k)+1 {
 			return strings.TrimSuffix(id, "-"+k), k, true
 		}
 	}
