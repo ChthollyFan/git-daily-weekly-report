@@ -18,6 +18,10 @@ export function DeleteReport(arg1, arg2) {
   return window['go']['main']['App']['DeleteReport'](arg1, arg2);
 }
 
+export function DeleteSchedule(arg1) {
+  return window['go']['main']['App']['DeleteSchedule'](arg1);
+}
+
 export function DownloadAndInstall() {
   return window['go']['main']['App']['DownloadAndInstall']();
 }
@@ -28,6 +32,14 @@ export function Generate(arg1, arg2, arg3) {
 
 export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
+}
+
+export function GetStyleState() {
+  return window['go']['main']['App']['GetStyleState']();
+}
+
+export function GetSystemProxy() {
+  return window['go']['main']['App']['GetSystemProxy']();
 }
 
 export function GetVersion() {
@@ -46,8 +58,16 @@ export function ListPlugins() {
   return window['go']['main']['App']['ListPlugins']();
 }
 
+export function ListPushHistory(arg1) {
+  return window['go']['main']['App']['ListPushHistory'](arg1);
+}
+
 export function ListReports(arg1) {
   return window['go']['main']['App']['ListReports'](arg1);
+}
+
+export function ListSchedules() {
+  return window['go']['main']['App']['ListSchedules']();
 }
 
 export function LogError(arg1) {
@@ -70,6 +90,18 @@ export function RemoveCard(arg1, arg2) {
   return window['go']['main']['App']['RemoveCard'](arg1, arg2);
 }
 
+export function RetryPush(arg1, arg2) {
+  return window['go']['main']['App']['RetryPush'](arg1, arg2);
+}
+
+export function SaveCustomStyle(arg1) {
+  return window['go']['main']['App']['SaveCustomStyle'](arg1);
+}
+
+export function SaveSchedule(arg1) {
+  return window['go']['main']['App']['SaveSchedule'](arg1);
+}
+
 export function SaveSettings(arg1) {
   return window['go']['main']['App']['SaveSettings'](arg1);
 }
@@ -80,4 +112,20 @@ export function SetAPIKey(arg1) {
 
 export function SetPluginEnabled(arg1, arg2) {
   return window['go']['main']['App']['SetPluginEnabled'](arg1, arg2);
+}
+
+export function SetScheduleEnabled(arg1, arg2) {
+  return window['go']['main']['App']['SetScheduleEnabled'](arg1, arg2);
+}
+
+export function SetScheduleNotify(arg1, arg2) {
+  return window['go']['main']['App']['SetScheduleNotify'](arg1, arg2);
+}
+
+export function TestNotification() {
+  return window['go']['main']['App']['TestNotification']();
+}
+
+export function TestProxy(arg1, arg2) {
+  return window['go']['main']['App']['TestProxy'](arg1, arg2);
 }

@@ -38,7 +38,17 @@ type Settings struct {
 	APIKeyConfigured bool   `json:"apiKeyConfigured"`
 	IncludeWorktree  bool   `json:"includeWorktreeChanges"`
 	CloseAction      string `json:"closeAction"`
+	// ProxyMode 控制更新请求走不走代理：auto 跟随系统、off 直连、custom 用 ProxyURL
+	ProxyMode string `json:"proxyMode"`
+	ProxyURL  string `json:"proxyUrl"`
 }
+
+// ProxyMode 的取值，与界面上的「自动 / 关闭 / 自定义」三段一一对应。
+const (
+	ProxyModeAuto   = "auto"
+	ProxyModeOff    = "off"
+	ProxyModeCustom = "custom"
+)
 
 // Store 管理 app 目录下的两个 JSON 文件。
 type Store struct {
@@ -85,6 +95,10 @@ func (s *Store) Settings() (Settings, error) {
 	// 老版本的 settings.json 里没有这个字段，补上默认值，避免上层拿到空串
 	if set.CloseAction == "" {
 		set.CloseAction = CloseActionExit
+	}
+	// 代理默认跟随系统（auto）：国内直连 GitHub 经常超时，系统代理往往已经配好
+	if set.ProxyMode == "" {
+		set.ProxyMode = ProxyModeAuto
 	}
 	set.APIKeyConfigured = s.HasAPIKey()
 	return set, nil

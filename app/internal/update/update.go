@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -32,18 +34,43 @@ type Info struct {
 	DownloadURL string `json:"downloadUrl"`
 }
 
-// Client 负责访问 GitHub Release，BaseURL 与 HTTPClient 可替换以便测试。
+// Client 负责访问 GitHub Release，BaseURL、HTTPClient 与 Proxy 可替换以便测试。
 type Client struct {
 	BaseURL    string
 	HTTPClient *http.Client
+	// Proxy 是检查更新与下载时使用的代理，nil 表示直连
+	Proxy *url.URL
+	// OnProgress 非空时在下载过程中回调已下载与总字节数，供界面显示进度；
+	// 只在下载协程内调用，调用方自行决定如何转发。
+	OnProgress func(done, total int64)
+}
+
+// newHTTPClient 按 Client 的代理与超时构造 http.Client。
+// Go 自带的 http.ProxyFromEnvironment 不读 Windows 系统代理，代理地址统一由调用方解析后传进来。
+// timeout 为 0 表示不设总超时，交给各阶段超时与调用方 context 兜底。
+func (c *Client) newHTTPClient(timeout time.Duration) *http.Client {
+	transport := &http.Transport{
+		Proxy:                 http.ProxyURL(c.Proxy),
+		DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		TLSHandshakeTimeout:   15 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+		IdleConnTimeout:       90 * time.Second,
+	}
+	return &http.Client{Timeout: timeout, Transport: transport}
+}
+
+// checkHTTPClient 返回检查更新用的客户端：响应只是一小段 JSON，20 秒总超时足够。
+// HTTPClient 非空时优先用它，测试与既有调用方依赖这个注入点。
+func (c *Client) checkHTTPClient() *http.Client {
+	if c.HTTPClient != nil {
+		return c.HTTPClient
+	}
+	return c.newHTTPClient(20 * time.Second)
 }
 
 // NewClient 返回默认指向 GitHub 官方 API 的客户端。
 func NewClient() *Client {
-	return &Client{
-		BaseURL:    "https://api.github.com",
-		HTTPClient: &http.Client{Timeout: 20 * time.Second},
-	}
+	return &Client{BaseURL: "https://api.github.com"}
 }
 
 // release 只解析用得到的字段，其余交给 encoding/json 忽略。
@@ -73,7 +100,7 @@ func (c *Client) Check(ctx context.Context, owner, repo, current string) (Info, 
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 
-	resp, err := c.HTTPClient.Do(req)
+	resp, err := c.checkHTTPClient().Do(req)
 	if err != nil {
 		return Info{}, fmt.Errorf("无法连接更新服务器：%w", err)
 	}
@@ -127,13 +154,19 @@ func (c *Client) Check(ctx context.Context, owner, repo, current string) (Info, 
  * @param url Release 资产地址
  * @param dest 落地文件路径，父目录必须已存在
  * @return 下载或写入失败时返回错误
+ * @note 安装包十几 MB，慢速网络下不能设总超时；先写 .part 再改名，失败不留半截文件
  */
 func (c *Client) Download(ctx context.Context, url, dest string) error {
+	// 30 分钟兜底，正常下载远用不到，只防止极端卡死时永远挂着
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := c.HTTPClient.Do(req)
+	// 下载用独立客户端：不设总超时，安装包十几 MB，慢速网络下会被总超时掐断
+	resp, err := c.newHTTPClient(0).Do(req)
 	if err != nil {
 		return fmt.Errorf("下载失败：%w", err)
 	}
@@ -142,15 +175,51 @@ func (c *Client) Download(ctx context.Context, url, dest string) error {
 		return fmt.Errorf("下载失败：HTTP %d", resp.StatusCode)
 	}
 
-	f, err := os.Create(dest)
+	part := dest + ".part"
+	f, err := os.Create(part)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	if _, err := io.Copy(f, resp.Body); err != nil {
+	// 失败时先关文件再删，Windows 下打开中的文件删不掉
+	defer func() {
+		if err != nil {
+			_ = f.Close()
+			_ = os.Remove(part)
+		}
+	}()
+
+	total := resp.ContentLength
+	var done int64
+	var lastEmit time.Time
+	buf := make([]byte, 32*1024)
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, err = f.Write(buf[:n]); err != nil {
+				return err
+			}
+			done += int64(n)
+			// 200ms 节流，避免小分块时把事件刷爆
+			if c.OnProgress != nil && time.Since(lastEmit) >= 200*time.Millisecond {
+				lastEmit = time.Now()
+				c.OnProgress(done, total)
+			}
+		}
+		if readErr == io.EOF {
+			break
+		}
+		if readErr != nil {
+			err = readErr
+			return err
+		}
+	}
+	if c.OnProgress != nil {
+		c.OnProgress(done, total)
+	}
+	if err = f.Close(); err != nil {
 		return err
 	}
-	return f.Close()
+	return os.Rename(part, dest)
 }
 
 /**

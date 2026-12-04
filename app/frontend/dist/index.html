@@ -296,7 +296,12 @@
     model: "deepseek-chat",
     key: "",
     includeWorktree: false,
-    authorEmails: ""
+    authorEmails: "",
+    // 更新请求走的代理：auto 跟随系统、off 直连、custom 用 proxyUrl
+    proxyMode: "auto",
+    proxyUrl: "",
+    // 系统当前实际生效的代理地址，仅用于显示
+    proxyEffective: ""
   };
 
   var state = { view: "wall", cardId: null, key: null, gen: null, confirm: null, q: "", theme: "system", panels: {}, version: "", plugPage: "market", planForm: null, histOpen: null };
@@ -310,6 +315,14 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function $(sel) { return document.querySelector(sel); }
+
+  // 代理探测结果转一行文字：成功给毫秒数，失败给截短后的原因
+  function probeText(r) {
+    if (!r) return "未测";
+    if (r.ok) return r.ms + " ms";
+    var msg = r.err || "无响应";
+    return "失败：" + (msg.length > 60 ? msg.slice(0, 60) + "…" : msg);
+  }
   function getCard(id) {
     for (var i = 0; i < cards.length; i++) if (cards[i].id === id) return cards[i];
     return null;
@@ -373,6 +386,12 @@
     settings.closeAction = st.closeAction || "exit";
     settings.authorEmails = (st.authorEmails || []).join(", ");
     settings.key = st.apiKeyConfigured ? "已保存" : "";
+    // 代理：模式与地址来自设置，有效地址取系统当前值，用来说明「跟随系统代理」跟到了哪
+    settings.proxyMode = st.proxyMode || "auto";
+    settings.proxyUrl = st.proxyUrl || "";
+    var effectiveProxy = (await api.GetSystemProxy()) || "";
+    if (seq !== loadSeq) return;
+    settings.proxyEffective = effectiveProxy;
     var next = [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
@@ -410,6 +429,16 @@
       if (!state.gen) return;
       state.gen.error = p.message || "生成失败";
       showGen();
+    });
+    window.runtime.EventsOn("update:progress", function (p) {
+      // 下载安装包的进度；total 为 0 时只报已下载量
+      var out = document.getElementById("update-result");
+      if (!out || !p) return;
+      var mb = function (n) { return (n / 1048576).toFixed(1) + " MB"; };
+      var done = p.done || 0;
+      out.textContent = p.total > 0
+        ? "下载中 " + mb(done) + " / " + mb(p.total)
+        : "已下载 " + mb(done);
     });
     window.runtime.EventsOn("schedule:changed", function () {
       // 计划被改动或跑完一次，重拉列表；正停在计划页时顺手重绘
@@ -599,6 +628,24 @@
         '欢迎来提 Issue、点个 Star，用得顺手或者哪里别扭都欢迎反馈。</div>' +
       '<div class="hint" style="margin-bottom:0">数据目录 %USERPROFILE%\\.git-daily-weekly-report\\app</div>';
 
+    // 代理副标题按模式给出当前实际走向，让「跟随系统代理」跟到了哪一目了然
+    var proxyHint = settings.proxyMode === "custom"
+      ? "自定义: " + (settings.proxyUrl || "未填写")
+      : (settings.proxyMode === "off" ? "直连" : "跟随系统代理: " + (settings.proxyEffective || "未开启"));
+    var proxyBody =
+      '<div class="hint">检查更新与下载安装包时使用的代理。国内直连 GitHub 经常超时，建议保持「自动」。</div>' +
+      '<div class="seg">' +
+        '<button class="seg-item' + (settings.proxyMode === "auto" ? " on" : "") + '" data-act="set-proxy-mode" data-mode="auto">自动</button>' +
+        '<button class="seg-item' + (settings.proxyMode === "off" ? " on" : "") + '" data-act="set-proxy-mode" data-mode="off">关闭</button>' +
+        '<button class="seg-item' + (settings.proxyMode === "custom" ? " on" : "") + '" data-act="set-proxy-mode" data-mode="custom">自定义</button>' +
+      '</div>' +
+      (settings.proxyMode === "custom"
+        ? '<div class="field"><label>代理地址</label><input type="text" id="st-proxy-url" placeholder="http://127.0.0.1:7890" value="' + esc(settings.proxyUrl) + '"></div>'
+        : "") +
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:10px">' +
+        '<button class="btn sm" data-act="test-proxy">测试</button>' +
+        '<span class="hint" id="proxy-result" style="margin:0"></span></div>';
+
     var updateBody =
       '<div class="hint">当前版本 ' + esc(state.version || "0.1.0") + '。发现新版本后会下载，并在程序退出时自动替换重启。</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:10px">' +
@@ -630,6 +677,7 @@
       panelHTML("rules", "风格文件", "style/report-style.md", rulesBody) +
       panelHTML("collect", "采集", "当前分支 · " + (settings.includeWorktree ? "含" : "不含") + "工作区改动", collectBody) +
       panelHTML("window", "窗口", closeText, windowBody) +
+      panelHTML("proxy", "代理", proxyHint, proxyBody) +
       panelHTML("update", "检查更新", "v" + (state.version || "0.1.0"), updateBody) +
       panelHTML("about", "关于本项目", "GitHub", aboutBody) +
       '<div style="margin-top:18px"><button class="btn primary" data-act="save-settings">保存设置</button></div>';
@@ -1219,6 +1267,31 @@
     }
     if (act === "set-theme") { state.theme = t.getAttribute("data-theme"); render(); return; }
 
+    if (act === "set-proxy-mode") {
+      // 切换模式会增删自定义地址输入框，先把已填内容收进 settings 再重渲染
+      var urlInput = $("#st-proxy-url");
+      if (urlInput) settings.proxyUrl = urlInput.value;
+      settings.proxyMode = t.getAttribute("data-mode") || "auto";
+      render();
+      return;
+    }
+    if (act === "test-proxy") {
+      var proxyEl = $("#proxy-result");
+      // 自定义模式还没保存也能测：优先取输入框里的地址
+      var customURL = (($("#st-proxy-url") || {}).value || settings.proxyUrl || "").trim();
+      if (proxyEl) proxyEl.textContent = "测试中…";
+      try {
+        var probe = await api.TestProxy(settings.proxyMode, customURL);
+        if (proxyEl) {
+          proxyEl.textContent = "经代理：" + probeText(probe && probe.viaProxy) +
+            " · 直连：" + probeText(probe && probe.direct);
+        }
+      } catch (err) {
+        if (proxyEl) proxyEl.textContent = "测试失败：" + String(err);
+      }
+      return;
+    }
+
     if (act === "save-settings") {
       var s = {
         provider: ($("#st-provider") || {}).value || "DeepSeek",
@@ -1227,7 +1300,10 @@
         authorEmails: (($("#st-authors") || {}).value || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean),
         includeWorktreeChanges: settings.includeWorktree,
         // 关闭行为后端会立刻应用到窗口关闭回调，改完这一步下次点 X 就按新设置走。
-        closeAction: ($("#st-close") || {}).value || "exit"
+        closeAction: ($("#st-close") || {}).value || "exit",
+        // 代理：自定义模式下取输入框当前值，切走后仍保留上次填过的地址
+        proxyMode: settings.proxyMode || "auto",
+        proxyUrl: (($("#st-proxy-url") || {}).value || settings.proxyUrl || "").trim()
       };
       try {
         await api.SaveSettings(s);

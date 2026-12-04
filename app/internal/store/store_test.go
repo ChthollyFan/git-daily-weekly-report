@@ -164,3 +164,29 @@ func TestSaveSettingsKeepsAPIKeyFlag(t *testing.T) {
 		t.Fatalf("model = %q", got.Model)
 	}
 }
+
+// 旧版本配置文件没有代理字段时，读出的代理模式要补默认值 auto。
+func TestSettingsProxyDefaults(t *testing.T) {
+	root := t.TempDir()
+	legacy := `{"provider":"DeepSeek","baseUrl":"https://api.deepseek.com","model":"deepseek-chat","closeAction":"exit"}`
+	if err := os.WriteFile(filepath.Join(root, "settings.json"), []byte(legacy), 0o644); err != nil {
+		t.Fatalf("写入旧配置：%v", err)
+	}
+
+	got, err := New(root).Settings()
+	if err != nil {
+		t.Fatalf("Settings: %v", err)
+	}
+	if got.ProxyMode != "auto" {
+		t.Fatalf("旧配置读出的 ProxyMode = %q，want auto", got.ProxyMode)
+	}
+
+	// 配置文件不存在时同样默认 auto
+	got, err = New(t.TempDir()).Settings()
+	if err != nil {
+		t.Fatalf("Settings: %v", err)
+	}
+	if got.ProxyMode != "auto" {
+		t.Fatalf("默认 ProxyMode = %q，want auto", got.ProxyMode)
+	}
+}

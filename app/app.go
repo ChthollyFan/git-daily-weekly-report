@@ -362,8 +362,40 @@ func (a *App) PickDirectory() (string, error) {
 func (a *App) GetVersion() string { return Version }
 
 // CheckUpdate 查询仓库 Release 里有没有比当前更新的版本。
+// CheckUpdate 检查是否有新版本；是否走代理、走哪个代理跟随设置。
 func (a *App) CheckUpdate() (update.Info, error) {
-	return update.NewClient().Check(a.ctx, update.RepoOwner, update.RepoName, Version)
+	client := update.NewClient()
+	a.applyProxy(client)
+	return client.Check(a.ctx, update.RepoOwner, update.RepoName, Version)
+}
+
+// applyProxy 按设置给更新客户端配代理，读取失败按「跟随系统代理」处理，不因此阻断更新。
+func (a *App) applyProxy(client *update.Client) {
+	set, _ := a.st.Settings()
+	client.Proxy = update.ResolveProxy(set.ProxyMode, set.ProxyURL)
+}
+
+// GetSystemProxy 返回系统代理地址，未开启时返回空串，供设置页展示当前跟随的代理。
+func (a *App) GetSystemProxy() string {
+	if u := update.SystemProxyURL(); u != nil {
+		return u.String()
+	}
+	return ""
+}
+
+// ProxyProbe 是设置页「测试」按钮的结果：所选方式与直连各测一次，方便对比。
+type ProxyProbe struct {
+	ViaProxy update.ProbeResult `json:"viaProxy"`
+	Direct   update.ProbeResult `json:"direct"`
+}
+
+// TestProxy 分别用所选代理与直连探测 GitHub，返回耗时或失败原因供界面显示。
+func (a *App) TestProxy(mode, customURL string) ProxyProbe {
+	proxy := update.ResolveProxy(mode, customURL)
+	return ProxyProbe{
+		ViaProxy: update.Probe(a.ctx, proxy, ""),
+		Direct:   update.Probe(a.ctx, nil, ""),
+	}
 }
 
 /**
@@ -373,6 +405,7 @@ func (a *App) CheckUpdate() (update.Info, error) {
  */
 func (a *App) DownloadAndInstall() error {
 	client := update.NewClient()
+	a.applyProxy(client)
 	info, err := client.Check(a.ctx, update.RepoOwner, update.RepoName, Version)
 	if err != nil {
 		return err
@@ -386,6 +419,10 @@ func (a *App) DownloadAndInstall() error {
 		return err
 	}
 	dest := filepath.Join(dir, "GitReport-"+info.Latest+".exe")
+	// 下载进度转发给前端，界面据此显示已下载字节数
+	client.OnProgress = func(done, total int64) {
+		wruntime.EventsEmit(a.ctx, "update:progress", map[string]any{"done": done, "total": total})
+	}
 	if err := client.Download(a.ctx, info.DownloadURL, dest); err != nil {
 		return err
 	}
