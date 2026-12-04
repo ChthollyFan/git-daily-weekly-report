@@ -155,13 +155,17 @@ func (a *App) applyCloseAction() {
 	}
 	a.trayStarted = true
 
-	var icon []byte
-	if path := iconPath(); path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			a.appendLog("tray icon read failed: " + err.Error())
-		} else {
-			icon = data
+	// 图标直接用编进二进制的那份：打包产物的 exe 旁边没有 icon.ico，
+	// 只靠 iconPath() 会读到空字节，托盘就变成一条没有图标的注册项。
+	icon := trayIconICO
+	if len(icon) == 0 {
+		if path := iconPath(); path != "" {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				a.appendLog("tray icon read failed: " + err.Error())
+			} else {
+				icon = data
+			}
 		}
 	}
 	go tray.Run(tray.Hooks{OnShow: a.showWindow, OnQuit: a.requestQuit}, icon, "GitReport")
