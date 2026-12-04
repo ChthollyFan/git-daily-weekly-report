@@ -82,8 +82,9 @@ func (a *App) startup(ctx context.Context) {
 	// 记下这次在线的时刻，供下次启动判断哪些计划被错过了
 	_ = a.st.MarkSchedulesSeen(time.Now())
 
-	// 先把 AppID 与 gitreport:// 回链注册到当前用户，否则系统会静默丢弃通知
-	if err := notify.Setup(iconPath()); err != nil {
+	// 先把 AppID 与 gitreport:// 回链注册到当前用户，否则系统会静默丢弃通知；
+	// IconUri 只认文件路径，所以先把内嵌图标落到数据目录再交出去
+	if err := notify.Setup(ensureIconFile()); err != nil {
 		a.appendLog("notify setup failed: " + err.Error())
 	}
 

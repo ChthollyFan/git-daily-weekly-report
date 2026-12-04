@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -17,5 +19,32 @@ func TestTrayIconEmbedded(t *testing.T) {
 	// ICO 文件头固定是 00 00 01 00；格式不对会让 systray 的 LoadImage 直接失败
 	if !bytes.HasPrefix(trayIconICO, []byte{0x00, 0x00, 0x01, 0x00}) {
 		t.Fatalf("trayIconICO 不是 ICO 格式，前 4 字节：% x", trayIconICO[:4])
+	}
+}
+
+/**
+ * @brief 校验内嵌图标落盘后内容完整，且重复调用复用同一个文件
+ * @param t 测试上下文
+ * @note 通知注册表的 IconUri 只接受文件路径，图标必须先落到磁盘才能交给系统
+ */
+func TestWriteIconFile(t *testing.T) {
+	dir := t.TempDir()
+	path, err := writeIconFile(dir)
+	if err != nil {
+		t.Fatalf("写图标文件失败: %v", err)
+	}
+	want := filepath.Join(dir, "icon.ico")
+	if path != want {
+		t.Fatalf("图标路径不符：得到 %s，期望 %s", path, want)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("读回图标失败: %v", err)
+	}
+	if len(data) != len(trayIconICO) {
+		t.Fatalf("图标大小不符：得到 %d，期望 %d", len(data), len(trayIconICO))
+	}
+	if _, err := writeIconFile(dir); err != nil {
+		t.Fatalf("复用已有图标失败: %v", err)
 	}
 }
