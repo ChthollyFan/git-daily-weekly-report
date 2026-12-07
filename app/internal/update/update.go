@@ -32,6 +32,11 @@ type Info struct {
 	HasUpdate   bool   `json:"hasUpdate"`
 	Notes       string `json:"notes"`
 	DownloadURL string `json:"downloadUrl"`
+	// AssetAPIURL 是资产在 api.github.com 上的地址，配合 Accept: application/octet-stream 能直接取文件；
+	// GitHub 网页地址在国内常被拦而 API 域名通常还通，两个入口各试一遍能显著提高成功率。
+	AssetAPIURL string `json:"assetApiUrl"`
+	// Digest 是 GitHub 返回的 sha256 摘要，形如 sha256:xxx，下载后用它校验内容。
+	Digest string `json:"digest"`
 }
 
 // Client 负责访问 GitHub Release，BaseURL、HTTPClient 与 Proxy 可替换以便测试。
@@ -80,6 +85,9 @@ type release struct {
 	Assets  []struct {
 		Name string `json:"name"`
 		URL  string `json:"browser_download_url"`
+		// APIURL 是同一资产在 API 域名下的地址，下载时作为一个独立入口
+		APIURL string `json:"url"`
+		Digest string `json:"digest"`
 	} `json:"assets"`
 }
 
@@ -118,23 +126,27 @@ func (c *Client) Check(ctx context.Context, owner, repo, current string) (Info, 
 
 	info := Info{Current: current}
 	var bestVer, bestURL, bestNotes string
+	var bestAPIURL, bestDigest string
 	for _, r := range list {
 		if !strings.HasPrefix(r.TagName, tagPrefix) {
 			continue
 		}
 		ver := strings.TrimPrefix(r.TagName, tagPrefix)
-		dl := ""
-		for _, a := range r.Assets {
+		idx := -1
+		for i, a := range r.Assets {
 			if a.Name == assetName {
-				dl = a.URL
+				idx = i
 				break
 			}
 		}
-		if dl == "" {
+		if idx < 0 {
 			continue
 		}
+		a := r.Assets[idx]
 		if bestVer == "" || compareVersion(ver, bestVer) > 0 {
-			bestVer, bestURL, bestNotes = ver, dl, r.Body
+			bestVer, bestNotes = ver, r.Body
+			bestURL, bestAPIURL = a.URL, a.APIURL
+			bestDigest = a.Digest
 		}
 	}
 	if bestVer == "" {
@@ -144,82 +156,10 @@ func (c *Client) Check(ctx context.Context, owner, repo, current string) (Info, 
 	info.Latest = bestVer
 	info.Notes = bestNotes
 	info.DownloadURL = bestURL
+	info.AssetAPIURL = bestAPIURL
+	info.Digest = bestDigest
 	info.HasUpdate = compareVersion(bestVer, current) > 0
 	return info, nil
-}
-
-/**
- * @brief 把新版本下载到指定路径
- * @param ctx 请求上下文
- * @param url Release 资产地址
- * @param dest 落地文件路径，父目录必须已存在
- * @return 下载或写入失败时返回错误
- * @note 安装包十几 MB，慢速网络下不能设总超时；先写 .part 再改名，失败不留半截文件
- */
-func (c *Client) Download(ctx context.Context, url, dest string) error {
-	// 30 分钟兜底，正常下载远用不到，只防止极端卡死时永远挂着
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return err
-	}
-	// 下载用独立客户端：不设总超时，安装包十几 MB，慢速网络下会被总超时掐断
-	resp, err := c.newHTTPClient(0).Do(req)
-	if err != nil {
-		return fmt.Errorf("下载失败：%w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("下载失败：HTTP %d", resp.StatusCode)
-	}
-
-	part := dest + ".part"
-	f, err := os.Create(part)
-	if err != nil {
-		return err
-	}
-	// 失败时先关文件再删，Windows 下打开中的文件删不掉
-	defer func() {
-		if err != nil {
-			_ = f.Close()
-			_ = os.Remove(part)
-		}
-	}()
-
-	total := resp.ContentLength
-	var done int64
-	var lastEmit time.Time
-	buf := make([]byte, 32*1024)
-	for {
-		n, readErr := resp.Body.Read(buf)
-		if n > 0 {
-			if _, err = f.Write(buf[:n]); err != nil {
-				return err
-			}
-			done += int64(n)
-			// 200ms 节流，避免小分块时把事件刷爆
-			if c.OnProgress != nil && time.Since(lastEmit) >= 200*time.Millisecond {
-				lastEmit = time.Now()
-				c.OnProgress(done, total)
-			}
-		}
-		if readErr == io.EOF {
-			break
-		}
-		if readErr != nil {
-			err = readErr
-			return err
-		}
-	}
-	if c.OnProgress != nil {
-		c.OnProgress(done, total)
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(part, dest)
 }
 
 /**

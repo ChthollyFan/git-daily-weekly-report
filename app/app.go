@@ -415,7 +415,9 @@ func (a *App) DownloadAndInstall() error {
 	if err != nil {
 		return err
 	}
-	if !info.HasUpdate || info.DownloadURL == "" {
+	// 四个入口（API 域名/网页域名 × 代理/直连）逐个试，只要有一个通就能下完
+	sources := info.Sources()
+	if !info.HasUpdate || len(sources) == 0 {
 		return errors.New("当前已是最新版本")
 	}
 
@@ -428,7 +430,7 @@ func (a *App) DownloadAndInstall() error {
 	client.OnProgress = func(done, total int64) {
 		wruntime.EventsEmit(a.ctx, "update:progress", map[string]any{"done": done, "total": total})
 	}
-	if err := client.Download(a.ctx, info.DownloadURL, dest); err != nil {
+	if err := client.DownloadFromSources(a.ctx, sources, dest, info.Digest); err != nil {
 		return err
 	}
 	return update.ApplyAndRestart(dest)

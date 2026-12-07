@@ -177,7 +177,7 @@ func TestDownloadSurvivesSlowServer(t *testing.T) {
 		progress = append(progress, done)
 		mu.Unlock()
 	}
-	if err := c.Download(context.Background(), srv.URL, dest); err != nil {
+	if err := c.DownloadFromSources(context.Background(), []Source{{Name: "慢速", URL: srv.URL}}, dest, ""); err != nil {
 		t.Fatalf("慢速下载不应失败：%v", err)
 	}
 	got, err := os.ReadFile(dest)
@@ -203,7 +203,7 @@ func TestDownloadTruncatedLeavesNoFile(t *testing.T) {
 	defer srv.Close()
 
 	dest := filepath.Join(t.TempDir(), "part.exe")
-	if err := NewClient().Download(context.Background(), srv.URL, dest); err == nil {
+	if err := NewClient().DownloadFromSources(context.Background(), []Source{{Name: "截断", URL: srv.URL}}, dest, ""); err == nil {
 		t.Fatal("截断的下载应返回错误")
 	}
 	if _, err := os.Stat(dest); !os.IsNotExist(err) {
