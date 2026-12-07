@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -436,13 +437,28 @@ func (a *App) DownloadAndInstall() error {
 	return update.ApplyAndRestart(dest)
 }
 
-// OpenURL 用系统默认浏览器打开链接，只放行 http 与 https。
-func (a *App) OpenURL(url string) error {
-	trimmed := strings.TrimSpace(url)
+// validateHTTPURL 只放行 http 与 https 链接，返回去掉首尾空白后的地址。
+func validateHTTPURL(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
 	lower := strings.ToLower(trimmed)
 	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
-		return errors.New("只支持打开 http 或 https 链接")
+		return "", errors.New("只支持打开 http 或 https 链接")
 	}
-	wruntime.BrowserOpenURL(a.ctx, trimmed)
-	return nil
+	return trimmed, nil
+}
+
+/**
+ * @brief 用系统默认浏览器打开链接，只放行 http 与 https
+ * @param url 要打开的地址
+ * @return 无法拉起浏览器进程时返回错误
+ * @note 不走 Wails 的 BrowserOpenURL：它在 Windows 上是同步 ShellExecute，
+ * 默认浏览器启动慢时会把整次调用卡住几十秒（界面跟着没反应），
+ * 这里只把 rundll32 拉起来就返回，阻塞留在子进程里
+ */
+func (a *App) OpenURL(url string) error {
+	target, err := validateHTTPURL(url)
+	if err != nil {
+		return err
+	}
+	return exec.Command("rundll32", "url.dll,FileProtocolHandler", target).Start()
 }
