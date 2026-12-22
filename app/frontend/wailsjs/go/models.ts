@@ -1,5 +1,39 @@
 export namespace main {
 	
+	export class GenerateResult {
+	    date: string;
+	    kind: string;
+	    cardId: string;
+	    repo: string;
+	    branch: string;
+	    model: string;
+	    tokensIn: number;
+	    tokensOut: number;
+	    elapsedMs: number;
+	    generatedAt: string;
+	    body: string;
+	    warnings: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new GenerateResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.date = source["date"];
+	        this.kind = source["kind"];
+	        this.cardId = source["cardId"];
+	        this.repo = source["repo"];
+	        this.branch = source["branch"];
+	        this.model = source["model"];
+	        this.tokensIn = source["tokensIn"];
+	        this.tokensOut = source["tokensOut"];
+	        this.elapsedMs = source["elapsedMs"];
+	        this.generatedAt = source["generatedAt"];
+	        this.body = source["body"];
+	        this.warnings = source["warnings"];
+	    }
+	}
 	export class PluginInfo {
 	    id: string;
 	    name: string;
@@ -51,6 +85,30 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	export class SessionSourceInfo {
+	    id: string;
+	    name: string;
+	    summary: string;
+	    enabled: boolean;
+	    path: string;
+	    available: boolean;
+	    reason?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SessionSourceInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.summary = source["summary"];
+	        this.enabled = source["enabled"];
+	        this.path = source["path"];
+	        this.available = source["available"];
+	        this.reason = source["reason"];
+	    }
 	}
 
 }
@@ -270,6 +328,8 @@ export namespace update {
 	    hasUpdate: boolean;
 	    notes: string;
 	    downloadUrl: string;
+	    assetApiUrl: string;
+	    digest: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Info(source);
@@ -282,6 +342,8 @@ export namespace update {
 	        this.hasUpdate = source["hasUpdate"];
 	        this.notes = source["notes"];
 	        this.downloadUrl = source["downloadUrl"];
+	        this.assetApiUrl = source["assetApiUrl"];
+	        this.digest = source["digest"];
 	    }
 	}
 	export class ProbeResult {

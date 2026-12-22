@@ -70,6 +70,10 @@ export function ListSchedules() {
   return window['go']['main']['App']['ListSchedules']();
 }
 
+export function ListSessionSources() {
+  return window['go']['main']['App']['ListSessionSources']();
+}
+
 export function LogError(arg1) {
   return window['go']['main']['App']['LogError'](arg1);
 }
@@ -120,6 +124,10 @@ export function SetScheduleEnabled(arg1, arg2) {
 
 export function SetScheduleNotify(arg1, arg2) {
   return window['go']['main']['App']['SetScheduleNotify'](arg1, arg2);
+}
+
+export function SetSessionSourceEnabled(arg1, arg2) {
+  return window['go']['main']['App']['SetSessionSourceEnabled'](arg1, arg2);
 }
 
 export function TestNotification() {

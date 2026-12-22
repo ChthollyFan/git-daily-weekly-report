@@ -5,6 +5,7 @@ go 1.27.4
 require (
 	fyne.io/systray v1.12.2
 	git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3
+	github.com/klauspost/compress v1.21.0
 	github.com/wailsapp/wails/v2 v2.17.1
 	golang.org/x/sys v0.50.0
 )

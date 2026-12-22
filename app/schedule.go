@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/collect"
@@ -15,6 +16,9 @@ import (
 
 // maxQueue 是调度任务排队上限，超出后新任务直接丢弃并留日志。
 const maxQueue = 3
+
+// scheduleWarningReasonLimit 是计划任务执行记录里会话警告的最大字符数。
+const scheduleWarningReasonLimit = 200
 
 // schedJob 是排队等待执行的一次计划任务。
 type schedJob struct {
@@ -133,7 +137,9 @@ func (a *App) consumeQueue() {
 // executeJob 跑完一次计划任务并写回执行结果。
 func (a *App) executeJob(job schedJob) error {
 	startedAt := time.Now()
-	rec, err := a.Generate(job.cardID, string(job.kind), job.day.Format("2006-01-02"))
+	genRes, err := a.Generate(job.cardID, string(job.kind), job.day.Format("2006-01-02"))
+	rec := genRes.Report
+	warnings := genRes.Warnings
 
 	result := "ok"
 	reason := ""
@@ -142,6 +148,9 @@ func (a *App) executeJob(job schedJob) error {
 	case err == nil:
 		if card, ok := a.st.Card(job.cardID); ok {
 			reportPath = a.st.ReportPath(card.ReportDir, rec.Date, rec.Kind)
+		}
+		if len(warnings) > 0 {
+			reason = scheduleSessionWarningReason(warnings)
 		}
 	case errors.Is(err, context.Canceled):
 		result = "cancelled"
@@ -154,12 +163,23 @@ func (a *App) executeJob(job schedJob) error {
 	a.recordScheduleRun(job.planID, job.day.Format(store.ScheduleTimeLayout), startedAt, result, reason, reportPath)
 	if err != nil && !errors.Is(err, generate.ErrBusy) {
 		a.appendLog("schedule run plan=" + job.planID + " result=" + result + " reason=" + reason)
+	} else if err == nil && len(warnings) > 0 {
+		// 会话读取失败不阻断计划生成，但要在日志里留下和 run.reason 一致的简短警告。
+		a.appendLog("schedule run plan=" + job.planID + " result=ok reason=" + reason)
 	}
 	// 撞上手动任务时会退回队头重试，这一次不算数，不能发通知。
 	if job.notify && !errors.Is(err, generate.ErrBusy) {
 		a.sendReportNotification(job, rec, reportPath, err)
 	}
 	return err
+}
+
+// scheduleSessionWarningReason 把会话读取警告压成计划执行记录与日志能放下的一行摘要。
+func scheduleSessionWarningReason(warnings []string) string {
+	if len(warnings) == 0 {
+		return ""
+	}
+	return truncateRunes("会话读取警告："+strings.Join(warnings, "；"), scheduleWarningReasonLimit)
 }
 
 // recordScheduleRun 把一次执行结果写进 schedules.json，并通知前端刷新。

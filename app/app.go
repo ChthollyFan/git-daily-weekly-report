@@ -17,6 +17,7 @@ import (
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/plugin"
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/prompt"
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/schedule"
+	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/session"
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/store"
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/tray"
 	"github.com/ChthollyFan/git-daily-weekly-report/app/internal/update"
@@ -30,6 +31,8 @@ type App struct {
 	svc     *generate.Service
 	plugins *plugin.Registry
 	sched   *schedule.Scheduler
+	// sessionSources 是会话来源注册表；插件页与生成链路共用同一份解析结果。
+	sessionSources *session.Registry
 
 	// queue 是调度任务队列：手动生成优先，计划任务排在其后串行执行。
 	queueMu      sync.Mutex
@@ -48,9 +51,12 @@ type App struct {
  */
 func NewApp() (*App, error) {
 	st := store.New(dataRoot())
-	a := &App{st: st, svc: generate.NewService(st, nil), plugins: plugin.New(st)}
+	srcs := session.DefaultRegistry()
+	a := &App{st: st, svc: generate.NewService(st, nil), plugins: plugin.New(st), sessionSources: srcs}
 	// 生成时用哪份风格由插件状态决定，把决定权接到生成服务上。
 	a.svc.SetStyleResolver(a.plugins.ResolveStyleContent)
+	// 只有「Agent 会话总结」插件启用时才读取会话；插件其余开关与来源开关由生成服务判断。
+	a.svc.SetSessionSources(srcs, func() bool { return a.plugins.IsEnabled(plugin.AgentSessionsID) })
 	// 调度器只负责判断到点没有，真正怎么跑交给 runScheduled
 	a.sched = schedule.New(st, a.runScheduled)
 	a.sched.SetPluginEnabled(func() bool { return a.plugins.IsEnabled("schedule") })
@@ -285,35 +291,42 @@ func (a *App) HasAPIKey() bool { return a.st.HasAPIKey() }
 // SetAPIKey 用 DPAPI 加密保存密钥。
 func (a *App) SetAPIKey(key string) error { return a.st.SaveAPIKey(key) }
 
+// GenerateResult 是生成接口的返回值：把原有报告字段摊平，附带会话读取警告。
+// 报告字段保持与原 store.Report 一致，前端已有读取字段不需要改动。
+type GenerateResult struct {
+	store.Report
+	Warnings []string `json:"warnings"`
+}
+
 // Generate 同步跑完整条链；进度通过事件推给前端，前端不驱动流程。
-func (a *App) Generate(cardID, kind, date string) (store.Report, error) {
+func (a *App) Generate(cardID, kind, date string) (GenerateResult, error) {
 	k, err := collect.ParseKind(kind)
 	if err != nil {
-		return store.Report{}, err
+		return GenerateResult{}, err
 	}
 	day, err := time.ParseInLocation("2006-01-02", date, time.Local)
 	if err != nil {
-		return store.Report{}, errors.New("日期格式应为 2006-01-02")
+		return GenerateResult{}, errors.New("日期格式应为 2006-01-02")
 	}
 	card, ok := a.st.Card(cardID)
 	if !ok {
-		return store.Report{}, errors.New("卡片不存在")
+		return GenerateResult{}, errors.New("卡片不存在")
 	}
 
-	rec, err := a.svc.Generate(a.ctx, card, k, day, func(step int, label string) {
+	res, err := a.svc.Generate(a.ctx, card, k, day, func(step int, label string) {
 		wruntime.EventsEmit(a.ctx, "generation:progress", map[string]any{"step": step, "label": label})
 	})
 	if err != nil {
 		if errors.Is(err, generate.ErrBusy) {
-			return store.Report{}, err
+			return GenerateResult{}, err
 		}
 		wruntime.EventsEmit(a.ctx, "generation:failed", map[string]any{"message": err.Error()})
-		return store.Report{}, err
+		return GenerateResult{}, err
 	}
 	wruntime.EventsEmit(a.ctx, "generation:done", map[string]any{
-		"cardId": cardID, "kind": string(k), "date": rec.Date,
+		"cardId": cardID, "kind": string(k), "date": res.Report.Date,
 	})
-	return rec, nil
+	return GenerateResult{Report: res.Report, Warnings: res.Warnings}, nil
 }
 
 // CancelGenerate 取消正在进行的生成。
@@ -339,6 +352,56 @@ func (a *App) ListPlugins() []PluginInfo {
 // SetPluginEnabled 安装（启用）或移除（关闭）一个插件；移除不会删掉该插件已有的数据文件。
 func (a *App) SetPluginEnabled(id string, enabled bool) error {
 	return a.plugins.SetEnabled(id, enabled)
+}
+
+// SessionSourceInfo 是插件页渲染一个会话来源所需的全部信息。
+type SessionSourceInfo struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Summary   string `json:"summary"`
+	Enabled   bool   `json:"enabled"`
+	Path      string `json:"path"`
+	Available bool   `json:"available"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// ListSessionSources 返回全部会话来源及其开关与实时可用性；前端按此列表动态渲染。
+func (a *App) ListSessionSources() []SessionSourceInfo {
+	if a.sessionSources == nil {
+		return []SessionSourceInfo{}
+	}
+	all := a.sessionSources.All()
+	out := make([]SessionSourceInfo, 0, len(all))
+	for _, src := range all {
+		status := src.Status()
+		out = append(out, SessionSourceInfo{
+			ID:        src.ID(),
+			Name:      src.Name(),
+			Summary:   src.Summary(),
+			Enabled:   generate.SessionSourceEnabled(a.st, src),
+			Path:      status.Path,
+			Available: status.Available,
+			Reason:    status.Reason,
+		})
+	}
+	return out
+}
+
+/**
+ * @brief 设置某个会话来源的开关并立即落盘
+ * @param id 来源标识
+ * @param enabled true 开启，false 关闭
+ * @return 来源不存在或写入失败时返回错误
+ * @note 只接受注册表中的来源；移除插件不会清理该文件
+ */
+func (a *App) SetSessionSourceEnabled(id string, enabled bool) error {
+	if a.sessionSources == nil {
+		return errors.New("会话来源不存在: " + id)
+	}
+	if _, ok := a.sessionSources.Get(id); !ok {
+		return errors.New("会话来源不存在: " + id)
+	}
+	return a.st.SetSessionSourceEnabled(id, enabled)
 }
 
 /**

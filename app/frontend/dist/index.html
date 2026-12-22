@@ -255,6 +255,26 @@
   .hist{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
   .hist-row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:var(--muted)}
   .hist-row .btn{margin-left:auto}
+  /* ---------- Agent 会话来源 ---------- */
+  .src-list{display:flex;flex-direction:column;gap:10px}
+  .src-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 17px;display:flex;gap:14px;align-items:flex-start;box-shadow:var(--shadow-sm)}
+  .src-row.bad{border-color:rgba(214,69,69,.45)}
+  .src-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .src-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .src-title b{font-size:14px}
+  .src-status{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid transparent}
+  .src-status.ok{background:rgba(31,138,76,.10);border-color:rgba(31,138,76,.28);color:#1c7a45}
+  .src-status.bad{background:var(--danger-soft);border-color:rgba(214,69,69,.4);color:var(--danger)}
+  @media (prefers-color-scheme:dark){.src-status.ok{color:#6fd39a}}
+  .src-summary{font-size:12.5px;color:var(--muted);line-height:1.7}
+  .src-path{font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+  .src-warn{font-size:12.5px;color:var(--danger);background:var(--danger-soft);border:1px solid rgba(214,69,69,.35);border-radius:8px;padding:7px 10px;line-height:1.65}
+  .src-switch{display:flex;align-items:center;gap:7px;flex-shrink:0;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+  .src-switch input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .warn-list{border:1px solid rgba(178,108,0,.30);background:rgba(178,108,0,.10);color:#8a5a00;border-radius:10px;padding:11px 14px;font-size:12.5px;line-height:1.75;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
+  .warn-list ul{margin:4px 0 0;padding-left:18px}
+  .warn-list .btn{margin-left:auto;flex-shrink:0}
+  @media (prefers-color-scheme:dark){.warn-list{color:#e0b062}}
 </style>
 </head>
 <body>
@@ -290,6 +310,8 @@
   var pushHistory = {};
   var styleState = null;  // 后端给的风格快照：来源/正文/路径/说明
   var styleDraft = null;  // 编辑中的正文；null 表示跟磁盘一致、没动过
+  // 会话来源列表与可用性来自 Go 侧，只在「Agent 会话总结」插件启用时加载
+  var sessionSources = [];
   var settings = {
     provider: "DeepSeek",
     baseUrl: "https://api.deepseek.com",
@@ -304,7 +326,7 @@
     proxyEffective: ""
   };
 
-  var state = { view: "wall", cardId: null, key: null, gen: null, confirm: null, q: "", theme: "system", panels: {}, version: "", plugPage: "market", planForm: null, histOpen: null };
+  var state = { view: "wall", cardId: null, key: null, gen: null, confirm: null, q: "", theme: "system", panels: {}, version: "", plugPage: "market", planForm: null, histOpen: null, genWarnings: [], genWarnKey: null };
 
   // 删卡时选「保留存档」的仓库：按小写路径暂存报告，重新添加时带回
   var archived = {};
@@ -400,6 +422,16 @@
       next.push({ id: c.id, name: c.name, path: c.path, reportDir: c.reportDir, reports: rs.map(mapReport) });
     }
     plugins = (await api.ListPlugins()) || [];
+    // 会话来源随插件安装状态加载；移除插件后不拉取、不提示
+    var sessionsPluginOn = plugins.some(function (p) { return p.id === "agent-sessions" && p.enabled; });
+    var nextSources = [];
+    if (sessionsPluginOn) {
+      try { nextSources = (await api.ListSessionSources()) || []; }
+      catch (err) {
+        nextSources = [];
+        if (seq === loadSeq) toast("读取会话来源失败：" + String(err), true);
+      }
+    }
     try { schedules = (await api.ListSchedules()) || []; } catch (err) { schedules = []; }
     try {
       var hist = (await api.ListPushHistory("")) || [];
@@ -413,6 +445,7 @@
     try { styleState = await api.GetStyleState(); } catch (err) { styleState = null; }
     if (seq !== loadSeq) return;
     cards = next;
+    sessionSources = nextSources;
     // 只在还没动过编辑框时同步，免得刷新数据把用户正在写的字冲掉
     if (styleDraft === null && styleState) styleDraft = styleState.content;
     render();
@@ -572,9 +605,16 @@
     }
     if (!c || !r) { state.view = "wall"; return viewWall(); }
     var title = r.type === "weekly" ? "本周工作总结" : "今日工作总结";
+    var warnHtml = "";
+    if (state.genWarnings && state.genWarnings.length && state.genWarnKey === c.id + "|" + state.key) {
+      warnHtml = '<div class="warn-list"><div><b>会话读取有警告</b><ul>' +
+        state.genWarnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join("") +
+        '</ul></div><button class="btn sm" data-act="dismiss-warnings">关闭</button></div>';
+    }
     return '' +
       '<div class="paper-wrap">' +
         '<div class="crumb"><button class="btn ghost sm" data-act="open-card" data-id="' + c.id + '">' + icon("back") + esc(c.name) + '</button></div>' +
+        warnHtml +
         '<div class="paper">' +
           '<h1>' + title + '</h1>' +
           '<div class="sub">' + esc(r.date) + ' · ' + typeName(r.type) + ' · 生成于 ' + esc(r.at) + '</div>' +
@@ -737,8 +777,43 @@
   function plugPage(p) {
     if (p.id === "style") return plugStylePage(p);
     if (p.id === "schedule") return plugSchedulePage(p);
+    if (p.id === "agent-sessions") return plugSessionPage(p);
     return '<div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(p.summary) + '</p></div>' +
       '<div class="empty"><b>设置项接入中</b>这个插件的具体配置会在接下来的阶段补上。</div>';
+  }
+
+  // Agent 会话总结插件页：顶部状态条概括已开启来源，下面按 Go 侧来源列表动态渲染
+  function plugSessionPage(p) {
+    var enabled = sessionSources.filter(function (s) { return s.enabled; });
+    var status;
+    if (!enabled.length) {
+      status = '<div class="banner warn"><span class="dot"></span><div><b>未开启任何读取来源，不会读取会话</b><br>' +
+        '开启下面的来源后，生成报告时会读取当天的会话正文并与 Git 记录合并。</div></div>';
+    } else {
+      var bad = enabled.filter(function (s) { return !s.available; });
+      var text = enabled.map(function (s) {
+        return esc(s.name) + (s.available ? " 可用" : " 不可用" + (s.reason ? "（" + esc(s.reason) + "）" : ""));
+      }).join("；");
+      status = '<div class="banner ' + (bad.length ? "warn" : "ok") + '"><span class="dot"></span><div><b>' +
+        (bad.length ? "已开启的读取来源有不可用项" : "已开启来源均可用") + '</b><br>' + text + '</div></div>';
+    }
+    var rows = sessionSources.map(function (s) {
+      return '<div class="src-row' + (s.available ? "" : " bad") + '">' +
+        '<div class="src-main">' +
+          '<div class="src-title"><b>' + esc(s.name) + '</b>' +
+            '<span class="src-status ' + (s.available ? "ok" : "bad") + '">' + (s.available ? "可用" : "不可用") + '</span>' +
+          '</div>' +
+          '<div class="src-summary">' + esc(s.summary) + '</div>' +
+          '<div class="src-path" title="' + esc(s.path) + '">' + esc(s.path) + '</div>' +
+          (s.available ? "" : '<div class="src-warn">不可用原因：' + esc(s.reason || "未检测到可用会话目录") + '</div>') +
+        '</div>' +
+        '<label class="src-switch"><input type="checkbox" data-act="session-source-toggle" data-id="' + esc(s.id) + '"' + (s.enabled ? " checked" : "") + '>读取</label>' +
+      '</div>';
+    }).join("");
+    if (!sessionSources.length) rows = '<div class="empty"><b>没有可用的读取来源</b>当前版本还没有注册任何会话来源。</div>';
+    return '<div class="page-head"><h1>' + esc(p.name) + '</h1><p>' + esc(p.summary) + '</p></div>' +
+      status + '<div class="src-list">' + rows + '</div>' +
+      '<p class="hint">开关会立即保存并生效；不可用的来源仍可开关，等路径可读后按当前开关读取。移除插件后开关仍会保留。</p>';
   }
 
   // 风格三态各自一条状态条：绿=插件风格生效，黄=插件启用了但文件还空着，中性=内置默认
@@ -1019,6 +1094,8 @@
   async function runGen(card, type) {
     var date = todayStr();
     state.gen = { cardId: card.id, cardName: card.name, type: type, step: 0, error: null, count: 0, date: date };
+    state.genWarnings = [];
+    state.genWarnKey = null;
     showGen();
     try {
       // Go 侧一次跑完四步，进度靠 generation:progress 事件推进
@@ -1028,6 +1105,8 @@
       state.view = "reading";
       state.cardId = card.id;
       state.key = rec.date + "|" + rec.kind;
+      state.genWarnings = rec.warnings || [];
+      state.genWarnKey = card.id + "|" + state.key;
       render();
       toast("已生成并保存到存档");
     } catch (err) {
@@ -1129,6 +1208,22 @@
     if (act === "plug-open") { goPlugins(id); return; }
     if (act === "plug-install") { await setPlugin(id, true); return; }
     if (act === "plug-remove") { await setPlugin(id, false); return; }
+    if (act === "session-source-toggle") {
+      try {
+        await api.SetSessionSourceEnabled(id, t.checked);
+        await loadAll();
+      } catch (err) {
+        toast(String(err), true);
+        await loadAll();
+      }
+      return;
+    }
+    if (act === "dismiss-warnings") {
+      state.genWarnings = [];
+      state.genWarnKey = null;
+      render();
+      return;
+    }
     if (act === "style-save") { await saveStyle(); return; }
     if (act === "style-revert") { styleDraft = null; render(); return; }
     if (act === "plan-new") { openPlanForm(null); return; }

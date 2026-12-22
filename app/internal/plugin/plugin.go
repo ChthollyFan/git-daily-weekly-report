@@ -38,6 +38,9 @@ type Descriptor struct {
 	Icon    string `json:"icon"`
 }
 
+// AgentSessionsID 是「Agent 会话总结」内置插件的标识，生成链路与前端都按它判断。
+const AgentSessionsID = "agent-sessions"
+
 // builtins 是全部内置插件。新增一个插件只需要在这里加一项，并在前端补一个页面。
 // 默认全部关闭：用户到插件中心「安装」之后才生效。
 var builtins = []Descriptor{
@@ -56,6 +59,14 @@ var builtins = []Descriptor{
 		Icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
 			stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/>
 			<path d="M12 7.5v5l3 2"/></svg>`,
+	},
+	{
+		ID:      AgentSessionsID,
+		Name:    "Agent 会话总结",
+		Summary: "读取与仓库同目录的 DeepSeek Harness 会话正文，与 Git 记录合并生成报告",
+		Icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+			stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4v-14z"/>
+			<path d="M8 9.5h8M8 12.5h5"/></svg>`,
 	},
 }
 

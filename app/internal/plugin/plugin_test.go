@@ -11,10 +11,10 @@ func newRegistry(t *testing.T) *Registry {
 	return New(store.New(t.TempDir()))
 }
 
-func TestAllHasTwoBuiltins(t *testing.T) {
+func TestAllHasThreeBuiltins(t *testing.T) {
 	all := newRegistry(t).All()
-	if len(all) != 2 {
-		t.Fatalf("内置插件应为两个，实际 %d", len(all))
+	if len(all) != 3 {
+		t.Fatalf("内置插件应为三个，实际 %d", len(all))
 	}
 	ids := map[string]bool{}
 	for _, d := range all {
@@ -23,7 +23,7 @@ func TestAllHasTwoBuiltins(t *testing.T) {
 			t.Fatalf("插件 %q 缺名称或简介", d.ID)
 		}
 	}
-	for _, want := range []string{"style", "schedule"} {
+	for _, want := range []string{"style", "schedule", AgentSessionsID} {
 		if !ids[want] {
 			t.Fatalf("缺少插件 %q，实际 %v", want, ids)
 		}
